@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
 import { Barbell } from '../components/Barbell';
 import { Both } from '../components/Body';
 import { HowTo, Still } from '../components/Demo';
-import { Alternatives, Choice, NeedsDoctor, Points, Sheet } from '../components/bits';
+import { Alternatives, Big, Choice, NeedsDoctor, Points, Sheet } from '../components/bits';
 import { DAY_NAMES, shortDay } from '../data/workouts';
 import { today } from '../logic/dates';
 import { doneCount, planOn, sessionOn, show, streak, streakGoal, target } from '../logic/log';
@@ -49,15 +50,19 @@ function Details({ s, day, q, onClose }: { s: AppState; day: number; q: number; 
   const items = planOn(s, day), e = items.find((z) => z.q === q), w = workoutOn(s.p, day);
   if (!e || !w) return null;
   return (
-    <Sheet label="Exercise details" tint={w.tint} onClose={onClose}>
-      <h1 className="small">{e.x.name}</h1>
-      <p className="soft">{about(e.x)}</p>
-      <p className="num" style={{ fontSize: 'var(--t5)' }}>{dose(e)}, rest {e.r} s</p>
-      <p className="tip">{target(s, day, e).why}</p>
-      <HowTo x={e.x} />
-      <h2>Alternatives</h2>
-      <Alternatives p={s.p} item={e} workoutId={w.id} all={items} />
-      <button className="big" data-a="close" style={{ marginTop: 16 }} onClick={onClose}>Close</button>
+    <Sheet label="Exercise details" onClose={onClose}>
+      {(close) => (
+        <>
+          <h1 className="small">{e.x.name}</h1>
+          <p className="soft">{about(e.x)}</p>
+          <p className="num" style={{ fontSize: 'var(--t5)' }}>{dose(e)}, rest {e.r} s</p>
+          <p className="tip">{target(s, day, e).why}</p>
+          <HowTo x={e.x} />
+          <h2>Alternatives</h2>
+          <Alternatives p={s.p} item={e} workoutId={w.id} all={items} />
+          <Big className="gap" variant="secondary" label="Close" data-a="close" onClick={close} />
+        </>
+      )}
     </Sheet>
   );
 }
@@ -94,7 +99,7 @@ export function Today() {
   return (
     <div className="wrap stack">
       {!isSetUp(p) && (
-        <div className="notice"><p><b>This is a beginner preview.</b> Answer a few questions to get your own plan.</p><button data-a="setup" onClick={resumeSetup}>Finish setup</button></div>
+        <div className="notice"><p><b>This is a beginner preview.</b> Answer a few questions to get your own plan.</p><Button label="Finish setup" data-a="setup" onClick={resumeSetup} /></div>
       )}
       <WeekBar s={s} sel={sel} />
       <section className="hero" {...swipe}>
@@ -109,9 +114,7 @@ export function Today() {
                 <div><b>{total}</b><span>sets</span></div>
                 <div><b>{week}/8</b><span>{week === 8 ? 'deload week' : 'program week'}</span></div>
               </div>
-              <button className="day big" data-a="start" onClick={() => { begin(sel); go('workout'); }}>
-                {done >= total ? 'Review workout' : done ? `Continue, ${done} of ${total} done` : sel === today() ? 'Start workout' : `Start ${DAY_NAMES[sel]}’s workout`}
-              </button>
+              <Big label={done >= total ? 'Review workout' : done ? `Continue, ${done} of ${total} done` : sel === today() ? 'Start workout' : `Start ${DAY_NAMES[sel]}’s workout`} data-a="start" onClick={() => { begin(sel); go('workout'); }} />
             </div>
           )}
         </div>
@@ -121,7 +124,7 @@ export function Today() {
         <div className="duo">
           <div className="stack">
             <div className="card list">{items.map((e) => <Row key={e.x.id} s={s} day={sel} e={e} onOpen={() => setOpen(e.q)} />)}</div>
-            <button className="wide" data-a="edit" onClick={() => openEditor(w.id, sel, 'train')}>Edit this workout</button>
+            <Button label="Edit this workout" width="100%" data-a="edit" onClick={() => openEditor(w.id, sel, 'train')} />
           </div>
           <div className="stack">
             <div className="card">

@@ -6,8 +6,13 @@ const FILES = ['__FILES__'];
 const PREFIX = 'gym-coach ' + self.registration.scope;
 const CACHE = PREFIX + ' ' + VERSION;
 
+// The name of a file in assets/ changes with its content, and fonts never change, so any copy already on the phone is right.
+const keep = async (cache, file) => {
+  const lasting = /^(assets|fonts)\//.test(file), old = lasting && (await caches.match(file));
+  return old ? cache.put(file, old) : cache.add(new Request(file, { cache: lasting ? 'default' : 'reload' }));
+};
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => keep(c, f)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((names) => Promise.all(names.filter((n) => n.startsWith(PREFIX) && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim()));

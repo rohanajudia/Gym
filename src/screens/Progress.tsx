@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Tabs } from '../components/bits';
 import { LineChart } from '../components/Chart';
 import { CountUp } from '../components/CountUp';
@@ -20,7 +22,7 @@ function Lifted({ s }: { s: AppState }) {
     <div className="tons">
       <div className="num"><CountUp to={shown(kg)} /></div>
       <p>{unit} lifted so far{passed && `. That’s more than ${passed[1]}`}.{next && ` Next up: ${next[1]}, about ${text(next[0])} ${unit}.`}</p>
-      {next && <div className="track"><i style={{ width: `${(kg / next[0]) * 100}%` }} /></div>}
+      {next && <ProgressBar label={`On the way to ${next[1]}`} isLabelHidden value={kg} max={next[0]} />}
     </div>
   );
 }
@@ -46,7 +48,7 @@ export function Progress() {
       <div className="wrap stack">
         <h1>Your progress</h1>
         <Tabs label="Progress" tabs={TRACK} now="progress" />
-        <div className="card empty"><h2>Your first set starts the chart</h2><p>Log a workout and this page fills with your strength trend, best lifts, stalled lifts and session history.</p><button className="day" data-a="open" onClick={() => { setUi({ sel: today() }); go('train'); }}>Go to today</button></div>
+        <div className="card empty"><h2>Your first set starts the chart</h2><p>Log a workout and this page fills with your strength trend, best lifts, stalled lifts and session history.</p><Button label="Go to today" variant="primary" data-a="open" onClick={() => { setUi({ sel: today() }); go('train'); }} /></div>
       </div>
     );
   const ids = [...new Set(sessions.flatMap((t) => Object.keys(t.sets).filter((k) => doneSets(t, k).length)))].filter((id) => knownExercise(s, id));
@@ -77,7 +79,7 @@ export function Progress() {
           <details className="past" key={t.id} data-h={t.id}>
             <summary><span>{sessionName(t)}<br /><span className="soft">{shortDate(t.d)}, {countSets(t)} set{countSets(t) === 1 ? '' : 's'}</span></span></summary>
             {Object.keys(t.sets).filter((k) => doneSets(t, k).length).map((k) => <div key={k} style={{ marginBottom: 8 }}><b>{knownExercise(s, k)?.name}</b><br /><span className="soft">{doneSets(t, k).map((r) => `${r.w ? `${show(r.w, p.unit)} × ` : ''}${r.r}`).join(', ')}</span></div>)}
-            <button data-del={t.id} style={{ margin: '8px 0 16px' }} onClick={() => deleteSession(t)}>Delete workout</button>
+            <Button label="Delete workout" data-del={t.id} style={{ margin: '8px 0 16px' }} onClick={() => deleteSession(t)} />
           </details>
         ))}
       </div>

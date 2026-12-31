@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { astryx } from './vite.astryx.ts';
 
 /** Writes sw.js with the list of files to keep offline, and a version that changes whenever any of them does. */
 function offline(): Plugin {
@@ -20,5 +21,16 @@ function offline(): Plugin {
   };
 }
 
-// Relative addresses, so the same build works in any folder.
-export default defineConfig({ base: './', plugins: [react(), offline()], build: { target: 'es2022', rolldownOptions: { input: { main: 'index.html', about: 'about/index.html' } } } });
+export default defineConfig({
+  base: './', // Relative addresses, so the same build works in any folder.
+  plugins: [astryx(), react(), offline()],
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 800,
+    rolldownOptions: {
+      input: { main: 'index.html', about: 'about/index.html' },
+      // React and Astryx rarely change. In a file of their own, they are not downloaded again with every app update.
+      output: { codeSplitting: { groups: [{ name: 'library', test: /node_modules/, tags: ['$initial'] }] } },
+    },
+  },
+});

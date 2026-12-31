@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { NumberBox, Sheet, Choice } from '../components/bits';
+import { Button } from '@astryxdesign/core/Button';
+import { Icon } from '@astryxdesign/core/Icon';
+import { Big, Choice, NumberBox, Sheet } from '../components/bits';
 import { LIBRARY } from '../data/exercises';
 import { TEMPLATES } from '../data/workouts';
 import { about, buildWorkout, exercise, irritates, irritatesText, minutes, range, workoutIdOn } from '../logic/plan';
@@ -36,8 +38,8 @@ function CreateExercise({ name: typed, onCreate, onBack }: { name: string; onCre
       <label className="field"><span>Main muscle</span><select value={muscle} onChange={(e) => setMuscle(e.target.value as Muscle)}>{MUSCLES.map((m) => <option key={m}>{m}</option>)}</select></label>
       <label className="field"><span>Equipment</span><select value={gear} onChange={(e) => setGear(e.target.value as Gear)}>{KINDS.map(([g, , label]) => <option key={g} value={g}>{label}</option>)}</select></label>
       <div><p className="label">Type</p><Choice label="Type" options={[['many', 'Several joints'], ['one', 'One joint'], ['hold', 'Timed hold']]} value={how} onPick={setHow} /></div>
-      <button className="go big" data-a="create" disabled={!clean || taken}>Add to workout</button>
-      <div className="center"><button type="button" className="link" onClick={onBack}>Back to the list</button></div>
+      <Big type="submit" label="Add to workout" data-a="create" isDisabled={!clean || taken} />
+      <div className="center"><Button label="Back to the list" variant="ghost" onClick={onBack} /></div>
     </form>
   );
 }
@@ -56,22 +58,22 @@ function Picker({ p, used, onPick, onClose }: { p: Profile; used: string[]; onPi
     toast(`${x.name} deleted. Logged sets are kept.`, { label: 'Undo', run: () => editProfile((d) => { d.own = before.own; d.custom = before.custom; d.put = before.put; }) });
   };
   return (
-    <Sheet label="Add an exercise" onClose={onClose}>
-      {making ? <CreateExercise name={find} onCreate={(x) => { editProfile((d) => { d.own[x.id] = x; }); onPick(x); }} onBack={() => setMaking(false)} /> : (
+    <Sheet label="Add an exercise" onClose={onClose} tall>
+      {(close) => making ? <CreateExercise name={find} onCreate={(x) => { editProfile((d) => { d.own[x.id] = x; }); onPick(x); close(); }} onBack={() => setMaking(false)} /> : (
         <>
-          <div className="between"><h1 className="small">Add an exercise</h1><button data-a="close" aria-label="Close" onClick={onClose}>✕</button></div>
+          <div className="between"><h1 className="small">Add an exercise</h1><Button label="Close" isIconOnly icon={<Icon icon="close" size="md" />} data-a="close" onClick={close} /></div>
           <div className="find">
             <input id="find" type="search" aria-label="Search exercises" placeholder="Search" value={find} onChange={(e) => setFind(e.target.value)} />
             <select aria-label="Muscle" value={muscle} onChange={(e) => setMuscle(e.target.value)}><option value="">All muscles</option>{MUSCLES.map((m) => <option key={m}>{m}</option>)}</select>
           </div>
-          <button className="wide" data-a="make" onClick={() => setMaking(true)}>Create your own exercise</button>
+          <Button label="Create your own exercise" width="100%" data-a="make" onClick={() => setMaking(true)} />
           <div className="picks">
             {list.map((x) => {
               const hurts = irritates(p, x), has = used.includes(x.id);
               return (
                 <div className="pick" key={x.id}>
-                  <button className="row" data-add={x.id} disabled={has} onClick={() => onPick(x)}><span><b>{x.name}</b><span className="soft">{has ? 'Already in this workout' : hurts.length ? irritatesText(hurts) : about(x)}</span></span>{!has && <span className="num" aria-hidden="true">+</span>}</button>
-                  {p.own[x.id] && !has && <button className="link" aria-label={`Delete ${x.name}`} onClick={() => remove(x)}>Delete</button>}
+                  <button className="row" data-add={x.id} disabled={has} onClick={() => { onPick(x); close(); }}><span><b>{x.name}</b><span className="soft">{has ? 'Already in this workout' : hurts.length ? irritatesText(hurts) : about(x)}</span></span>{!has && <span className="num" aria-hidden="true">+</span>}</button>
+                  {p.own[x.id] && !has && <Button label={`Delete ${x.name}`} variant="ghost" onClick={() => remove(x)}>Delete</Button>}
                 </div>
               );
             })}
@@ -94,8 +96,8 @@ function Line({ p, item, at, count, open, onOpen, onChange, onMove, onRemove }: 
     <li className="item">
       <div className="itemhead">
         <button className="name" aria-expanded={open} data-item={x.id} onClick={onOpen}><b>{x.name}</b><span className="soft">{item.n} × {range({ lo: Math.min(item.lo, item.hi), hi: Math.max(item.lo, item.hi) })} {unit}, rest {item.r} s</span></button>
-        <button aria-label={`Move ${x.name} up`} data-up={x.id} disabled={!at} onClick={() => onMove(-1)}>↑</button>
-        <button aria-label={`Move ${x.name} down`} data-down={x.id} disabled={at === count - 1} onClick={() => onMove(1)}>↓</button>
+        <Button label={`Move ${x.name} up`} isIconOnly icon={<Icon icon="arrowUp" size="md" />} data-up={x.id} isDisabled={!at} onClick={() => onMove(-1)} />
+        <Button label={`Move ${x.name} down`} isIconOnly icon={<Icon icon="arrowDown" size="md" />} data-down={x.id} isDisabled={at === count - 1} onClick={() => onMove(1)} />
       </div>
       {hurts.length > 0 && <p className="soft warn">{irritatesText(hurts)}.</p>}
       {open && (
@@ -106,7 +108,7 @@ function Line({ p, item, at, count, open, onOpen, onChange, onMove, onRemove }: 
             {box(x.hold ? 'To, seconds' : 'Reps to', item.hi, max, (hi) => onChange({ hi }))}
             {box('Rest, seconds', item.r, LIMITS.rest, (r) => onChange({ r }))}
           </div>
-          <button className="link" data-remove={x.id} onClick={onRemove}>Remove from workout</button>
+          <Button label="Remove from workout" variant="ghost" data-remove={x.id} onClick={onRemove} />
         </div>
       )}
     </li>
@@ -147,7 +149,7 @@ function EditWorkout({ id, day, back }: { id: string; day: number; back: View })
   useEffect(() => { if (stash?.id === id) { setW(stash); stash = null; } }, [id]);
   return (
     <div className="narrow editor">
-      <div className="askhead"><button className="link" data-a="cancel" onClick={leave}>Cancel</button><button className="go" data-a="save" disabled={!items.length} onClick={save}>Save</button></div>
+      <div className="askhead"><Button label="Cancel" variant="ghost" data-a="cancel" onClick={leave} /><Button label="Save" variant="primary" data-a="save" isDisabled={!items.length} onClick={save} /></div>
       <h1>{saved || builtIn ? 'Edit workout' : 'New workout'}</h1>
       <label className="field"><span>Name</span><input id="wname" type="text" maxLength={LIMITS.name} value={w.name} placeholder="My workout" onChange={(e) => setW({ ...w, name: e.target.value })} /></label>
       <p className="soft">{items.length ? `${items.length} exercise${items.length > 1 ? 's' : ''}, ${plan.reduce((n, e) => n + e.n, 0)} sets, about ${minutes(p, plan)} minutes.` : 'Add your first exercise.'}</p>
@@ -157,9 +159,9 @@ function EditWorkout({ id, day, back }: { id: string; day: number; back: View })
             onChange={(c) => set(items.map((z) => (z.x === i.x ? { ...z, ...c } : z)))} onRemove={() => { set(items.filter((z) => z.x !== i.x)); toast('Exercise removed', { label: 'Undo', run: () => set(items) }); }} />)}
         </ol>
       )}
-      <button className={`big${items.length ? '' : ' go'}`} data-a="add" disabled={items.length >= LIMITS.items} onClick={() => setAdding(true)}>{items.length >= LIMITS.items ? `${LIMITS.items} exercises is the most` : 'Add an exercise'}</button>
-      {saved && <div className="center"><button className="link" data-a="reset" onClick={remove}>{builtIn ? 'Go back to the suggested workout' : 'Delete this workout'}</button></div>}
-      {adding && <Picker p={p} used={items.map((i) => i.x)} onClose={() => setAdding(false)} onPick={(x) => { set([...items, starting(x)]); setOpen(x.id); setAdding(false); }} />}
+      <Big variant={items.length ? 'secondary' : 'primary'} label={items.length >= LIMITS.items ? `${LIMITS.items} exercises is the most` : 'Add an exercise'} data-a="add" isDisabled={items.length >= LIMITS.items} onClick={() => setAdding(true)} />
+      {saved && <div className="center"><Button label={builtIn ? 'Go back to the suggested workout' : 'Delete this workout'} variant="ghost" data-a="reset" onClick={remove} /></div>}
+      {adding && <Picker p={p} used={items.map((i) => i.x)} onClose={() => setAdding(false)} onPick={(x) => { set([...items, starting(x)]); setOpen(x.id); }} />}
     </div>
   );
 }

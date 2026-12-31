@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
+import { Button, type ButtonProps } from '@astryxdesign/core/Button';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { irritates, irritatesText, hasGear } from '../logic/plan';
 import { show, toKg, toNumber } from '../logic/log';
 import type { Exercise, Item, Profile, Unit } from '../types';
@@ -6,18 +9,23 @@ import { editProfile, getUi, hideToast, setWork, toast, useToast } from '../stor
 
 export const Points = ({ list }: { list: string[] }) => <ul>{list.map((x) => <li key={x}>{x}</li>)}</ul>;
 
-/** A row of buttons where one is chosen. `name` becomes the data attribute. */
+/** A full-width button. Red unless told otherwise, and there is one red one on a screen. */
+export const Big = ({ className = '', ...rest }: ButtonProps) => <Button variant="primary" size="lg" width="100%" className={`big ${className}`} {...rest} />;
+
+/** A few options side by side, with one chosen or none yet. */
 export function Choice<T extends string>({ options, value, onPick, label }: { options: [T, string][]; value?: T; onPick: (v: T) => void; label: string }) {
   return (
-    <div className="seg slide" role="group" aria-label={label} style={{ '--n': options.length, '--i': options.findIndex((o) => o[0] === value) }}>
-      {options.map(([v, text]) => <button key={v} data-pick={v} aria-pressed={v === value} onClick={() => onPick(v)}>{text}</button>)}
-    </div>
+    <SegmentedControl label={label} value={value ?? ''} onChange={(v) => onPick(v as T)} layout="fill">
+      {options.map(([v, text]) => <SegmentedControlItem key={v} value={v} label={text} data-pick={v} />)}
+    </SegmentedControl>
   );
 }
 
-/** Links between two halves of one section. */
+/** Links between two halves of one section. The address does the switching, so there is nothing to do on change. */
 export const Tabs = ({ label, tabs, now }: { label: string; tabs: [string, string][]; now: string }) => (
-  <nav className="tabs" aria-label={label}>{tabs.map(([to, text]) => <a key={to} href={`#${to}`} aria-current={to === now ? 'page' : undefined}>{text}</a>)}</nav>
+  <TabList className="tabs" aria-label={label} value={now} onChange={() => {}} hasDivider edge="outset">
+    {tabs.map(([to, text]) => <Tab key={to} value={to} label={text} href={`#${to}`} />)}
+  </TabList>
 );
 
 export function Cues({ x }: { x: Exercise }) {
@@ -50,7 +58,7 @@ export function Alternatives({ p, item, workoutId, all, onSwap }: { p: Profile; 
         return (
           <div className="alt" key={o.id}>
             <span><b>{o.name}</b><br /><span className="soft">{why || `${o.compound ? 'Compound' : 'Isolation'}, ${o.kind.toLowerCase()}`}</span></span>
-            {!why && <button data-swap={item.q} onClick={() => swap(o)}>Swap in</button>}
+            {!why && <Button label={`Swap in ${o.name}`} data-swap={item.q} onClick={() => swap(o)}>Swap in</Button>}
           </div>
         );
       })}
@@ -58,14 +66,24 @@ export function Alternatives({ p, item, workoutId, all, onSwap }: { p: Profile; 
   );
 }
 
-/** A dialog that closes with Escape, the backdrop or its own buttons. */
-export function Sheet({ label, onClose, children, tint = '' }: { label: string; onClose: () => void; children: ReactNode; tint?: string }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { const d = ref.current; d?.showModal(); return () => d?.close(); }, []);
+const loadSheet = () => import('@astryxdesign/core/BottomSheet');
+const BottomSheet = lazy(() => loadSheet().then((m) => ({ default: m.BottomSheet })));
+/** Fetches the sheet ahead of the first tap. It is left out of the first download, because no screen opens with one. */
+export const readySheet = () => { void loadSheet().catch(() => {}); };
+
+/** A sheet that slides up. It closes with a swipe down, Escape, a tap outside or the `close` it gives its contents. */
+export function Sheet({ label, onClose, children, tall }: { label: string; onClose: () => void; children: (close: () => void) => ReactNode; tall?: boolean }) {
+  const [open, setOpen] = useState(true), close = useCallback(() => setOpen(false), []);
+  // The dialog closes once the sheet has slid away. Only then does the screen let go of it.
+  const watch = useCallback((panel: HTMLDivElement | null) => {
+    const dialog = panel?.closest('dialog');
+    dialog?.addEventListener('close', onClose);
+    return () => dialog?.removeEventListener('close', onClose);
+  }, []);
   return (
-    <dialog ref={ref} aria-label={label} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
-      <div className={tint}>{children}</div>
-    </dialog>
+    <Suspense fallback={null}>
+      <BottomSheet ref={watch} label={label} isOpen={open} onOpenChange={setOpen} height={tall ? 'tall' : 'hug'} padding={6}>{children(close)}</BottomSheet>
+    </Suspense>
   );
 }
 
@@ -99,6 +117,6 @@ export function WeightBox({ kg, unit, onKg, ...rest }: { kg: number | null; unit
 export const NeedsDoctor = () => (
   <div className="notice">
     <p><b>See a doctor before you start.</b> One of your health answers needs medical clearance before hard training. Your plan stays hidden until then.</p>
-    <button data-a="clear" onClick={() => editProfile((p) => { p.a.cleared = true; })}>A doctor has cleared me to lift</button>
+    <Button label="A doctor has cleared me to lift" data-a="clear" onClick={() => editProfile((p) => { p.a.cleared = true; })} />
   </div>
 );

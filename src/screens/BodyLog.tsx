@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { NumberBox, Tabs } from '../components/bits';
+import { Button } from '@astryxdesign/core/Button';
+import { ToggleButton } from '@astryxdesign/core/ToggleButton';
+import { Big, NumberBox, Tabs } from '../components/bits';
 import { LineChart } from '../components/Chart';
 import { CountUp } from '../components/CountUp';
 import { change, entries, inUnit, lengthUnit, showLength, SITES, sizes, smooth, toCm, weights, type Point } from '../logic/body';
@@ -37,7 +39,7 @@ function LogForm({ s }: { s: AppState }) {
         {SITES.map(([k, name, how]) => <label className="size" key={k}><span><b>{name}</b><span className="soft">{how}</span></span><NumberBox id={`bm-${k}`} label={`${name}, ${lengthUnit(unit)}`} placeholder={lengthUnit(unit)} value={value(k)} onValue={set(k)} /></label>)}
       </details>
       <p role="alert" className="wrong" hidden={!wrong}>{wrong}</p>
-      <button className="day big gap" data-a="savebody">Save</button>
+      <Big className="gap" type="submit" label="Save" data-a="savebody" />
     </form>
   );
 }
@@ -54,8 +56,8 @@ export function BodyLog() {
       <div className="duo">
         {points.length ? (
           <div className="card">
-            {w.length > 0 && <div className="lead"><button className="quick" data-a="logbody" onClick={() => document.getElementById('bw-w')?.focus()}>Log today</button><p className="num"><CountUp to={inUnit(w[w.length - 1].v, unit)} /><small> {unit}</small></p><p className="flush">{moved ? <><b>{signed(moved.by)} {unit}</b> over {moved.days} days, from your weekly average</> : 'Weigh in for a week to see your trend'}</p></div>}
-            {has.length > 0 && <div className="chips" role="group" aria-label="Chart">{w.length > 0 && <button aria-pressed={pick === 'w'} onClick={() => setPicked('w')}>Weight</button>}{has.map(([k, n]) => <button key={k} data-site={k} aria-pressed={pick === k} onClick={() => setPicked(k)}>{n}</button>)}</div>}
+            {w.length > 0 && <div className="lead"><Button className="quick" label="Log today" data-a="logbody" onClick={() => document.getElementById('bw-w')?.focus()} /><p className="num"><CountUp to={inUnit(w[w.length - 1].v, unit)} /><small> {unit}</small></p><p className="flush">{moved ? <><b>{signed(moved.by)} {unit}</b> over {moved.days} days, from your weekly average</> : 'Weigh in for a week to see your trend'}</p></div>}
+            {has.length > 0 && <div className="chips" role="group" aria-label="Chart">{w.length > 0 && <ToggleButton label="Weight" isPressed={pick === 'w'} onPressedChange={() => setPicked('w')} />}{has.map(([k, n]) => <ToggleButton key={k} label={n} data-site={k} isPressed={pick === k} onPressedChange={() => setPicked(k)} />)}</div>}
             <p className="soft" style={{ margin: '16px 0 8px' }}>{pick === 'w' && points.length > 1 ? <>Dots are weigh-ins. The line is your weekly average, now <b>{Math.round(smooth(points).pop()!.v * 10) / 10} {unit}</b></> : `${name}, ${u}`}</p>
             <LineChart key={pick} points={points} line={pick === 'w' && points.length > 1 ? smooth(points) : undefined} dated label={`${name}, now ${points[points.length - 1].v} ${u}`} />
           </div>
@@ -76,9 +78,9 @@ export function BodyLog() {
         <>
           <h2 className="over">History</h2>
           <div className="card list">
-            {list.slice(0, all ? 400 : 8).map((e) => { const text = [e.w != null && `${inUnit(e.w, unit)} ${unit}`, ...SITES.filter(([k]) => e.m[k] != null).map(([k, n]) => `${n.toLowerCase()} ${showLength(e.m[k]!, unit)}`)].filter(Boolean).join(', '); return <div className="row flat" key={e.d}><span><b>{shortDate(e.d)}</b><span className="soft">{text}</span></span><button className="link" data-delbody={e.d} aria-label={`Delete ${shortDate(e.d)}`} onClick={() => deleteBody(e)}>Delete</button></div>; })}
+            {list.slice(0, all ? 400 : 8).map((e) => { const text = [e.w != null && `${inUnit(e.w, unit)} ${unit}`, ...SITES.filter(([k]) => e.m[k] != null).map(([k, n]) => `${n.toLowerCase()} ${showLength(e.m[k]!, unit)}`)].filter(Boolean).join(', '); return <div className="row flat" key={e.d}><span><b>{shortDate(e.d)}</b><span className="soft">{text}</span></span><Button label={`Delete ${shortDate(e.d)}`} variant="ghost" data-delbody={e.d} onClick={() => deleteBody(e)}>Delete</Button></div>; })}
           </div>
-          {list.length > 8 && !all && <button className="wide" onClick={() => setAll(true)}>Show all {list.length}</button>}
+          {list.length > 8 && !all && <Button label={`Show all ${list.length}`} width="100%" onClick={() => setAll(true)} />}
         </>
       )}
     </div>

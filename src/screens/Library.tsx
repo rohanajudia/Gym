@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { ToggleButton } from '@astryxdesign/core/ToggleButton';
 import { HowTo, Still } from '../components/Demo';
-import { Sheet, Tabs } from '../components/bits';
+import { Big, Sheet, Tabs } from '../components/bits';
 import { LIBRARY } from '../data/exercises';
 import { about, irritates, irritatesText } from '../logic/plan';
 import type { Exercise, Muscle } from '../types';
@@ -19,18 +20,22 @@ export function Library() {
       <h1>Learn the lifts</h1>
       <Tabs label="Guide" tabs={LEARN} now="library" />
       <input id="find" type="search" aria-label="Search exercises" placeholder="Search exercises" value={find} onChange={(e) => setFind(e.target.value)} />
-      <div className="chips" role="group" aria-label="Body part">{GROUPS.map(([g]) => <button key={g} data-group={g} aria-pressed={group === g} onClick={() => setGroup(group === g ? '' : g)}>{g}</button>)}</div>
+      <div className="chips" role="group" aria-label="Body part">{GROUPS.map(([g]) => <ToggleButton key={g} label={g} data-group={g} isPressed={group === g} onPressedChange={(on) => setGroup(on ? g : '')} />)}</div>
       <p className="soft flush" role="status">{list.length} exercise{list.length === 1 ? '' : 's'}</p>
       <div className="cards">
         {list.map((x) => <button className="lift" key={x.id} data-x={x.id} onClick={() => setOpen(x)}><Still x={x} /><b>{x.name}</b><span className="soft">{x.muscle}</span></button>)}
       </div>
       {open && (
         <Sheet label={open.name} onClose={() => setOpen(null)}>
-          <h1 className="small">{open.name}</h1>
-          <p className="soft">{about(open)}</p>
-          {hurts.length > 0 && <p className="tip">{irritatesText(hurts)}.</p>}
-          <HowTo x={open} />
-          <button className="big gap" data-a="close" onClick={() => setOpen(null)}>Close</button>
+          {(close) => (
+            <>
+              <h1 className="small">{open.name}</h1>
+              <p className="soft">{about(open)}</p>
+              {hurts.length > 0 && <p className="tip">{irritatesText(hurts)}.</p>}
+              <HowTo x={open} />
+              <Big className="gap" variant="secondary" label="Close" data-a="close" onClick={close} />
+            </>
+          )}
         </Sheet>
       )}
     </div>

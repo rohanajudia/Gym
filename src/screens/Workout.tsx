@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { Icon } from '@astryxdesign/core/Icon';
 import { Man } from '../components/Body';
 import { CountUp } from '../components/CountUp';
 import { HowTo, Still } from '../components/Demo';
-import { Alternatives, NeedsDoctor, NumberBox, WeightBox } from '../components/bits';
+import { Alternatives, Big, Choice, NeedsDoctor, NumberBox, WeightBox } from '../components/bits';
 import { DAY_NAMES } from '../data/workouts';
 import { clock } from '../logic/dates';
 import { doneCount, doneSets, history, LB, nextSet, oneRep, planOn, scoreOf, sessionOn, show, target, toKg, volume } from '../logic/log';
@@ -141,7 +143,7 @@ function RestClock({ work }: { work: Work }) {
         <p className="soft flush">{left ? 'Rest' : 'Rest over'}</p>
         <div className="num" id="tl" role="timer">{left ? clock(left) : 'Go'}</div>
       </div>
-      <div className="pair"><button data-rest="-15" onClick={() => add(-15)}>−15 s</button><button data-rest="30" onClick={() => add(30)}>+30 s</button></div>
+      <div className="pair"><Button label="−15 s" data-rest="-15" onClick={() => add(-15)} /><Button label="+30 s" data-rest="30" onClick={() => add(30)} /></div>
     </div>
   );
 }
@@ -155,7 +157,7 @@ function Head({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
   ];
   return (
     <div className="gymhead glass">
-      <button data-a="exit" aria-label="Leave workout" onClick={leave}>✕</button>
+      <Button label="Leave workout" isIconOnly icon={<Icon icon="close" size="md" />} data-a="exit" onClick={leave} />
       <div className="steps">{parts.map((part, j) => <button key={j} data-go={j - 1} aria-label={part.name} aria-current={j - 1 === i ? 'step' : undefined} onClick={() => jump(j - 1)}><i style={{ '--f': `${part.done * 100}%` }} /></button>)}</div>
       <span className="soft">{i < 0 ? 'Start' : i < n ? `${i + 1} of ${n}` : 'End'}</span>
     </div>
@@ -172,7 +174,7 @@ function Checklist({ s, work, items, plan }: { s: AppState; work: Work; items: I
       <div className="card list" style={{ margin: '16px 0' }}>
         {list.map((text, j) => <button key={text} className="tick" data-t={`${key},${j}`} aria-pressed={ticked.includes(j)} onClick={() => setWork({ t: { ...work.t, [key]: ticked.includes(j) ? ticked.filter((z) => z !== j) : [...ticked, j] } })}>{text}</button>)}
       </div>
-      <button className="day big" data-go={work.i + 1} onClick={() => jump(work.i + 1)}>{warm ? `Start ${first.name.toLowerCase()}` : 'Finish workout'}</button>
+      <Big label={warm ? `Start ${first.name.toLowerCase()}` : 'Finish workout'} data-go={work.i + 1} onClick={() => jump(work.i + 1)} />
     </div>
   );
 }
@@ -189,10 +191,10 @@ function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
   const effort = next < 0 && !x.hold && (
     <>
       <h2 className="gap">How many more reps could you have done?</h2>
-      <div className="seg" role="group" aria-label="Reps left">{[0, 1, 2, 3, 4].map((v) => <button key={v} data-rir={v} aria-pressed={session?.rir[x.id] === v} onClick={() => editSession(day, (t) => { t.rir[x.id] = v; })}>{v === 4 ? '4+' : v}</button>)}</div>
+      <Choice label="Reps left" options={[['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4+']]} value={session?.rir[x.id]?.toString()} onPick={(v) => editSession(day, (t) => { t.rir[x.id] = Number(v); })} />
     </>
   );
-  const onward = <button className="day big gap" data-go={i + 1} onClick={() => jump(i + 1)}>{after ? `Next: ${after.x.name.toLowerCase()}` : 'Go to cool-down'}</button>;
+  const onward = <Big className="gap" label={after ? `Next: ${after.x.name.toLowerCase()}` : 'Go to cool-down'} data-go={i + 1} onClick={() => jump(i + 1)} />;
   const draft = set >= 0 ? draftOf(s, work, e, set) : null;
   return (
     <>
@@ -206,12 +208,12 @@ function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
           <div className="sets">
             {Array.from({ length: e.n }, (_, j) => {
               const r = rows[j];
-              return <button key={j} data-set={j} className={r?.done ? 'on' : ''} aria-current={j === set && !work.rest ? 'true' : undefined} aria-label={`Set ${j + 1}${r?.done ? ', done, tap to edit' : ''}`} onClick={() => pickSet(j)}><small>Set {j + 1}</small>{r?.done ? `${r.w ? `${show(r.w, unit)} × ` : ''}${r.r}` : '–'}</button>;
+              return <button key={j} data-set={j} className={r?.done ? 'on' : ''} aria-current={j === set && !work.rest ? 'true' : undefined} aria-label={`Set ${j + 1}${r?.done ? ', done, tap to edit' : ''}`} onClick={() => pickSet(j)}><small>Set {j + 1}</small>{r?.done ? `${r.w ? `${show(r.w, unit)} ×\u00a0` : ''}${r.r}` : '–'}</button>;
             })}
           </div>
           {set === 0 && !work.rest && work.edit == null && <p className="tip">{target(s, day, e).why}</p>}
           {resting ? (
-            <><RestClock work={work} />{effort}{next < 0 ? onward : <button className="day big gap" data-a="lift" onClick={() => { setWork({ rest: null }); focusOn('[data-a=log]'); }}>Start set {next + 1}</button>}</>
+            <><RestClock work={work} />{effort}{next < 0 ? onward : <Big className="gap" label={`Start set ${next + 1}`} data-a="lift" onClick={() => { setWork({ rest: null }); focusOn('[data-a=log]'); }} />}</>
           ) : !draft ? (
             <><p className="num" style={{ fontSize: 'var(--t5)', margin: '16px 0 0' }}>All {e.n} sets done</p>{effort}{onward}</>
           ) : (
@@ -220,11 +222,11 @@ function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
               {ON_BAR.includes(x.id) && <div id="load"><LoadedBar kg={draft.w} unit={unit} /></div>}
               <Stepper field="r" label={x.hold ? 'Seconds' : 'Reps'} onStep={(by) => stepBy('r', by)}><NumberBox key={`r${set}`} id="in-r" label={x.hold ? 'Seconds' : 'Reps'} placeholder="0" value={draft.r} onValue={(r) => type({ r })} onEnter={save} /></Stepper>
               <p id="err" role="alert" hidden={!error}>{error}</p>
-              <button className="day big gap" data-a="log" onClick={save}>{work.edit != null ? 'Update' : 'Log'} set {set + 1}</button>
+              <Big className="gap" label={`${work.edit != null ? 'Update' : 'Log'} set ${set + 1}`} data-a="log" onClick={save} />
               {work.edit != null && rows[set]?.done && (
                 <div className="center">
-                  <button className="link" data-a="unlog" onClick={() => { editSession(day, (t) => { t.sets[x.id][set].done = false; }); setWork({ edit: null }); }}>Remove this set</button>
-                  <button className="link" data-a="noedit" onClick={() => setWork({ edit: null })}>Cancel</button>
+                  <Button label="Remove this set" variant="ghost" data-a="unlog" onClick={() => { editSession(day, (t) => { t.sets[x.id][set].done = false; }); setWork({ edit: null }); }} />
+                  <Button label="Cancel" variant="ghost" data-a="noedit" onClick={() => setWork({ edit: null })} />
                 </div>
               )}
             </>
@@ -261,8 +263,8 @@ function Summary({ s, day, items }: { s: AppState; day: number; items: Item[] })
           <p className="center gap">{rest ? `Tomorrow is a rest day. ${workoutOn(s.p, next)?.name} is next, on ${DAY_NAMES[next]}.` : `Eat, sleep, and come back for ${workoutOn(s.p, next)?.name}. Your next weights are set.`}</p>
         </>
       ) : <p className="center">Go back to any exercise to log a set.</p>}
-      <button className="go big" data-a="exit" onClick={leave}>Done</button>
-      <div className="center"><button className="link" data-go={items.length - 1} onClick={() => jump(items.length - 1)}>Back to exercises</button></div>
+      <Big label="Done" data-a="exit" onClick={leave} />
+      <div className="center"><Button label="Back to exercises" variant="ghost" data-go={items.length - 1} onClick={() => jump(items.length - 1)} /></div>
     </>
   );
 }

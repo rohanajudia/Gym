@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Barbell } from '../components/Barbell';
 import { ReminderCard } from '../components/Reminders';
-import { Choice, NeedsDoctor, Points, WeightBox } from '../components/bits';
+import { Big, Choice, NeedsDoctor, Points, WeightBox } from '../components/bits';
 import { BackupCard } from '../components/Backup';
 import { DayPicker } from '../components/DayPicker';
 import { QUESTIONS, type Question } from '../data/questions';
@@ -36,8 +38,8 @@ function Welcome() {
       <div>
         <h1>Your days. Your plan.</h1>
         <p className="lead">Pick your training days, answer a few quick questions and get a plan built around you.</p>
-        <button className="day big" data-a="meet" onClick={() => { setUi({ welcomed: true }); scrollTo(0, 0); }}>Build my plan</button>
-        <div className="center"><button className="link" data-a="skip" onClick={skip}>Look around first</button></div>
+        <Big label="Build my plan" data-a="meet" onClick={() => { setUi({ welcomed: true }); scrollTo(0, 0); }} />
+        <div className="center"><Button label="Look around first" variant="ghost" data-a="skip" onClick={skip} /></div>
       </div>
     </div>
   );
@@ -54,7 +56,7 @@ function LoadedBar({ n }: { n: number }) {
 const Scores = ({ p }: { p: Profile }) => (
   <>
     {levelOf(p).parts.map(([label, points, max]) => (
-      <div className="score" key={label}><span>{label}</span><b>{points} of {max}</b><div><i style={{ width: `${(points / max) * 100}%` }} /></div></div>
+      <ProgressBar className="score" key={label} label={label} value={points} max={max} hasValueLabel formatValueLabel={() => `${points} of ${max}`} />
     ))}
     <p className="soft flush">Intermediate needs 5 of 9 points, at least 3 months of lifting and recent training.</p>
   </>
@@ -99,7 +101,7 @@ function Steps({ p, step, editing }: { p: Profile; step: number; editing: boolea
         <h1 className="result">{levelOf(p).intermediate ? 'Intermediate' : 'Beginner'}</h1>
         <div className="card"><Scores p={p} /></div>
         <div style={{ margin: '24px 0' }}><Points list={planNotes(p)} /></div>
-        {isBlocked(p) ? <NeedsDoctor /> : <button className="go big" data-a="open" onClick={() => { setUi({ step: null, sel: today() }); go('train'); }}>See my plan</button>}
+        {isBlocked(p) ? <NeedsDoctor /> : <Big label="See my plan" data-a="open" onClick={() => { setUi({ step: null, sel: today() }); go('train'); }} />}
       </div>
     );
   const units = step === LAST, q = QUESTIONS[step];
@@ -113,9 +115,9 @@ function Steps({ p, step, editing }: { p: Profile; step: number; editing: boolea
   return (
     <div className="ask">
       <div className="askhead">
-        {editing || step ? <button className="link" data-a="back" onClick={back}>Back</button> : <span className="gapbox" />}
+        {editing || step ? <Button label="Back" variant="ghost" data-a="back" onClick={back} /> : <span className="gapbox" />}
         <span className="soft">{editing ? '' : `${step + 1} of ${LAST + 1}`}</span>
-        {editing ? <span className="gapbox" /> : <button className="link" data-a="skip" onClick={skip}>Skip for now</button>}
+        {editing ? <span className="gapbox" /> : <Button label="Skip for now" variant="ghost" data-a="skip" onClick={skip} />}
       </div>
       {editing ? <div style={{ height: 32 }} /> : <LoadedBar n={step} />}
       <h1 id="qh" tabIndex={-1}>{units ? 'What do you weigh?' : q.q}</h1>
@@ -123,9 +125,7 @@ function Steps({ p, step, editing }: { p: Profile; step: number; editing: boolea
         <>
           <p className="soft hint">Optional. It sets your protein target.</p>
           <div className="opts">
-            <div className="seg" role="group" aria-label="Units">
-              {(['kg', 'lb'] as const).map((u) => <button key={u} data-unit={u} aria-pressed={p.unit === u} onClick={() => editProfile((d) => { d.unit = u; })}>{u}</button>)}
-            </div>
+            <Choice label="Units" options={[['kg', 'kg'], ['lb', 'lb']]} value={p.unit} onPick={(u) => editProfile((d) => { d.unit = u; })} />
             <WeightBox id="bw" label={`Body weight in ${p.unit}`} placeholder={`Body weight in ${p.unit}`} kg={p.bw} unit={p.unit} onKg={(v) => editProfile((d) => { d.bw = v; })} onEnter={next} />
           </div>
         </>
@@ -136,7 +136,7 @@ function Steps({ p, step, editing }: { p: Profile; step: number; editing: boolea
           <Question key={q.k} q={q} p={p} />
         </>
       )}
-      {(units || q.multi || q.k === 'days') && <button className="go big" data-a="next" onClick={next}>{label}</button>}
+      {(units || q.multi || q.k === 'days') && <Big label={label} data-a="next" onClick={next} />}
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { ToggleButton } from '@astryxdesign/core/ToggleButton';
 import { bestFrame, drawMove, frameOf, hasDemo, repAt } from '../demo/draw';
 import type { Exercise } from '../types';
 import { musclesOf } from '../logic/plan';
@@ -36,9 +38,9 @@ export function Demo({ x }: { x: Exercise }) {
       <svg ref={svg} className="fig" viewBox={frameOf(x.id)} role="img" aria-label={`${x.name}, shown by a figure with the ${x.muscle.toLowerCase()} lit`} />
       {!x.hold && (
         <div className="demoacts">
-          <button data-demo="play" onClick={() => setShow(show === 'play' ? 'end' : 'play')}>{show === 'play' ? 'Pause' : 'Play'}</button>
-          <button data-demo="start" aria-pressed={show === 'start'} onClick={() => setShow('start')}>Start</button>
-          <button data-demo="end" aria-pressed={show === 'end'} onClick={() => setShow('end')}>End</button>
+          <Button label={show === 'play' ? 'Pause' : 'Play'} data-demo="play" onClick={() => setShow(show === 'play' ? 'end' : 'play')} />
+          <ToggleButton label="Start" data-demo="start" isPressed={show === 'start'} onPressedChange={() => setShow('start')} />
+          <ToggleButton label="End" data-demo="end" isPressed={show === 'end'} onPressedChange={() => setShow('end')} />
         </div>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
 import { Choice, NeedsDoctor, Points } from '../components/bits';
 import { DayPicker } from '../components/DayPicker';
 import { GOALS } from '../data/questions';
@@ -18,9 +19,9 @@ function Settings({ p }: { p: Profile }) {
   const times: [string, string][] = [['30', '30'], ['45', '45'], ['60', '60'], ['75', '75'], ['90', '90']];
   return (
     <div className="card settings">
-      <div className="between"><h2>Training days</h2>{isSetUp(p) && <button className="link" data-a="reminders" onClick={() => go('assess')}>Set reminders</button>}</div>
+      <div className="between"><h2>Training days</h2>{isSetUp(p) && <Button label="Set reminders" variant="ghost" data-a="reminders" onClick={() => go('assess')} />}</div>
       <DayPicker days={p.days} onChange={(days) => editProfile((d) => { d.days = days; for (const k of Object.keys(d.put)) if (!days.includes(Number(k))) delete d.put[k]; })} />
-      <p className="soft">{p.days.length} days: {changed ? 'your own mix of workouts' : split.name.toLowerCase()}.{changed && <button className="link" data-a="auto" onClick={() => { const { put } = p; editProfile((d) => { d.put = {}; }); toast('Suggested week restored', { label: 'Undo', run: () => editProfile((d) => { d.put = put; }) }); }}>Use the suggested week</button>}</p>
+      <p className="soft">{p.days.length} days: {changed ? 'your own mix of workouts' : split.name.toLowerCase()}.{changed && <Button label="Use the suggested week" variant="ghost" size="sm" data-a="auto" onClick={() => { const { put } = p; editProfile((d) => { d.put = {}; }); toast('Suggested week restored', { label: 'Undo', run: () => editProfile((d) => { d.put = put; }) }); }} />}</p>
       <p className="label">Schedule</p>
       <Choice<Style> label="Schedule" options={[['auto', 'Suggested'], ['parts', 'By body part']]} value={p.style} onPick={(v) => editProfile((d) => { d.style = v; d.put = {}; })} />
       {p.style === 'parts' && p.days.length === 2 && <p className="soft">Choose three or more days to give each body part its own day.</p>}
@@ -51,7 +52,7 @@ function Day({ p, day, week }: { p: Profile; day: number; week: number }) {
           {parts.length > 0 && <optgroup label="Body parts">{parts.map((id) => <option key={id} value={id}>{name(id)}</option>)}</optgroup>}
           <optgroup label="More">{others.map((id) => <option key={id} value={id}>{name(id)}</option>)}<option value="new">Build a new workout…</option></optgroup>
         </select>
-        <button data-editday={day} aria-label={`Edit ${w.name}`} onClick={() => openEditor(w.id, day, 'week')}>Edit</button>
+        <Button label={`Edit ${w.name}`} data-editday={day} onClick={() => openEditor(w.id, day, 'week')}>Edit</Button>
       </div>
     </div>
   );
@@ -70,10 +71,10 @@ export function Plan() {
       <h1>Your week</h1>
       <Settings p={p} />
       <div className="card list">{DAY_NAMES.map((_, d) => <Day key={d} p={p} day={d} week={week} />)}</div>
-      <div className="acts"><button data-a="new" onClick={() => newWorkout(null)}>Build a new workout</button><button data-a="copy" onClick={copy}>Copy the plan as text</button></div>
+      <div className="acts"><Button label="Build a new workout" data-a="new" onClick={() => newWorkout(null)} /><Button label="Copy the plan as text" data-a="copy" onClick={copy} /></div>
       <div className="card">
         <div className="wk" role="group" aria-label="Program weeks by effort">{EFFORT.map((h, i) => <button key={i} data-pw={i + 1} aria-pressed={i + 1 === week} aria-label={`Week ${i + 1}`} onClick={() => setPicked(i + 1)}><i style={{ height: h }} />{i + 1}</button>)}</div>
-        <div className="between"><p className="flush"><b>Week {week}{week === now ? ', where you are now' : ''}.</b> {effortText(week)} Stop with {repsLeft(p, week)} reps left.</p>{week !== now && <button className="go" data-a="setwk" onClick={imHere}>I’m in week {week}</button>}</div>
+        <div className="between"><p className="flush"><b>Week {week}{week === now ? ', where you are now' : ''}.</b> {effortText(week)} Stop with {repsLeft(p, week)} reps left.</p>{week !== now && <Button label={`I’m in week ${week}`} variant="primary" data-a="setwk" onClick={imHere} />}</div>
       </div>
       <div className="duo">
         <div className="card">

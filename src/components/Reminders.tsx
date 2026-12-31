@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { Switch } from '@astryxdesign/core/Switch';
 import { AHEAD, calendar, dueReminder, googleLink } from '../logic/reminders';
 import { iso } from '../logic/dates';
 import { editProfile, getApp, toast, useApp } from '../store';
@@ -41,10 +43,6 @@ export function useReminders() {
   }, []);
 }
 
-function Switch({ name, on, onFlip, title, children }: { name: string; on: boolean; onFlip: () => void; title: string; children: string }) {
-  return <button className="switch" role="switch" data-switch={name} aria-checked={on} onClick={onFlip}><span><b>{title}</b><span className="soft">{children}</span></span><i /></button>;
-}
-
 export function ReminderCard() {
   const s = useApp(), { remind } = s.p, [ok, setOk] = useState(allowed), link = location.href.split('#')[0];
   const flip = async (key: 'on' | 'rest') => {
@@ -59,8 +57,8 @@ export function ReminderCard() {
     saveFile(new File([calendar(getApp(), link)], 'gym-coach-reminders.ics', { type: 'text/calendar' }));
     toast('Open the file to add it');
   };
-  const google = <a key="g" className={APPLE ? 'btn' : 'btn go'} data-a="google" href={googleLink(s, link)} target="_blank" rel="noreferrer">Google Calendar</a>;
-  const file = <button key="f" className={APPLE ? 'go' : ''} data-a="calendar" onClick={save}>{APPLE ? 'Apple Calendar' : 'Other calendar'}</button>;
+  const google = <Button key="g" label="Google Calendar" variant={APPLE ? 'secondary' : 'primary'} data-a="google" href={googleLink(s, link)} target="_blank" rel="noreferrer" />;
+  const file = <Button key="f" label={APPLE ? 'Apple Calendar' : 'Other calendar'} variant={APPLE ? 'primary' : 'secondary'} data-a="calendar" onClick={save} />;
   return (
     <div className="card" id="reminders">
       <h2>Reminders</h2>
@@ -72,8 +70,8 @@ export function ReminderCard() {
           <p className="soft after">If your days or time change, delete the old events and add them again.</p>
         </div>
         <div className="switches">
-          <Switch name="on" title="Workout notifications" on={ok && remind.on} onFlip={() => void flip('on')}>{`${AHEAD} minutes before, if the app is open`}</Switch>
-          {!APPLE_PHONE && <Switch name="rest" title="Rest is over" on={ok && remind.rest} onFlip={() => void flip('rest')}>When you’re in another app between sets. It can be late if the screen is off.</Switch>}
+          <Switch label="Workout notifications" description={`${AHEAD} minutes before, if the app is open`} labelPosition="start" labelSpacing="spread" data-switch="on" value={ok && remind.on} onChange={() => void flip('on')} />
+          {!APPLE_PHONE && <Switch label="Rest is over" description="When you’re in another app between sets. It can be late if the screen is off." labelPosition="start" labelSpacing="spread" data-switch="rest" value={ok && remind.rest} onChange={() => void flip('rest')} />}
           {APPLE_PHONE && <p className="soft after">iPhones pause web apps in the background, so the rest timer only sounds while this app is on screen.</p>}
         </div>
       </div>
