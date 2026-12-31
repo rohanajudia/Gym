@@ -4,8 +4,8 @@
 
  A pose is "hip x,y,lean arm leg [far arm] [far leg]". Lean is degrees forward of upright, so -90 lies on the back.
  A limb is either "x,y", a place the hand or ankle reaches for, or "a10,90", the directions of its two bones:
- 0 is straight down, 90 is forward, 180 is up. A front view starts with F: "F hip-height,torso-length arm [leg] [other arm]", and its
- angles open outward from the body.
+ 0 is straight down, 90 is forward, 180 is up. A front view starts with F: "F hip-height,torso-length[,lean] arm [leg] [other arm]
+ [other leg]", and its angles open outward from the body.
 */
 const STAND = '110,182', SIT = '146,182', SEAT = 'pad:102,147,46,0 post:102,152';
 const LIE = '165,182', FLAT = 'pad:100,145,104,0 post:66,150 post:134,150';
@@ -91,7 +91,63 @@ hkr|abs|118,106,0 124,2 a8,-46|122,104,-10 124,2 a112,20|beam:2
 capt|abs|112,100,0 a4,92 a6,-34|115,99,-8 a-4,92 a112,20|pad:92,72,56,90 pad:134,84,40,0 post:88,100
 pallof|abs|106,99,2 a18,112 110,182|106,99,2 a82,88 110,182|grip loop
 deadbug|abs|125,174,-90 a180,180 a180,92 a180,180 a180,92|125,174,-90 a262,262 a98,98 a180,180 a180,92|
-sideplank|abs|112,163,80 a0,92 28,178|112,161,79 a0,92 28,178|`;
+sideplank|abs|112,163,80 a0,92 28,178|112,161,79 a0,92 28,178|
+incbar|chest|132,138,-58 92,58 172,182|132,138,-58 99,94 172,182|${INCLINE} bar
+lowfly|chest|F 97,50 a38,30|F 97,50 a30,-135|cable:14,178 cable2:226,178 grip
+decpush|chest|116,137.5,81.5 166,184 32,150|117,157.5,95 166,184 32,150|box:14,161,42,25
+dip|chest|118,104,12 130,111 a-10,-80|112,126,28 130,111 a-14,-84|bars:130,113
+ohp|front|106,97,0 a52,172 ${STAND}|106,97,0 a174,178 ${STAND}|bar
+frontraise|front|106,97,0 a6,6 ${STAND}|106,97,0 a88,90 ${STAND}|db
+uprow|side|F 97,50 a10,8|F 97,50 a84,-58|cable:120,182 rod
+cabext|cuff|F 97,50 a4,-78 - a7,6|F 97,50 a4,74 - a7,6|cable:226,118 grip
+sideext|cuff|128,170,-90 a100,62 a80,100 a-92,-90|128,170,-90 a100,168 a80,100 a-92,-90|db
+kneeext|cuff|92,138,8 a68,84 136,144 - 128,182|92,138,8 a68,176 136,144 - 128,182|pad:110,151,92,0 post:78,154 post:142,154 db
+dbshrug|trap|F 97,50 a8,4|F 97,50 a8,4|db shrug
+barshrug|trap|F 97,50 a12,2|F 97,50 a12,2|longbar shrug
+farmer|fore|108,97,3 a2,2 130,181 - 84,181|108,97,3 a2,2 86,181 - 128,181|db
+barrow|back|86,108,62 a0,0 ${STAND}|86,108,62 a-58,8 ${STAND}|bar
+yraise|back|82,142,50 a0,0 16,182|82,142,50 a130,130 16,182|${PRONE} db
+invrow|back|144,156,-73.7 112,92 225,180|155,132,-55.7 112,92 225,180|rail:112 wide
+chinup|back|116,106,0 124,2 a-4,-66|116,69,-9 124,2 a8,-60|beam:2
+backext|low|114,112,140 a-110,30 54,172|114,112,45 a-15,125 54,172|pad:109,135,46,-45 post:113,138 box:34,180,34,7
+goodmorning|low|106,97,4 a-28,168 ${STAND}|84,106,72 a-96,100 ${STAND}|barback
+birddog|low|96,141,74 a0,0 a0,-90 a0,0 a0,-90|96,141,74 a0,0 a-90,-90 a96,96 a0,-90|
+superman|low|112,178,90 a92,90 a-90,-90|112,177,76 a106,104 a-97,-101|
+deadlift|glute|71,138,55 112,166 108,182|106,97,2 110,103 108,182|bar
+cgbench|tri|128,132,-90 80,79 ${LIE}|128,132,-90 92,114 ${LIE}|${FLAT} bar
+diamond|tri|119,146,69 166,184 40,178|124,167,84 163,184 40,178|
+wristcurl|fore|92,138,24 a4,84 a86,4|92,138,24 a4,84 a86,4|${SEAT} wrist:38,140
+revwrist|fore|92,138,24 a4,84 a86,4|92,138,24 a4,84 a86,4|${SEAT} wrist:52,122
+revcurl|fore|106,97,0 a2,10 ${STAND}|106,97,0 a10,142 ${STAND}|bar
+deadhang|fore|116,105,0 124,2 a6,-52|116,106,0 124,2 a6,-54|beam:2
+crunch|abs|125,174,-90 a120,262 158,182|125,174,-66 a96,238 158,182|
+legraise|abs|125,174,-90 a88,92 a96,96|125,174,-90 a88,92 a174,176|
+plank|abs|111,163,80 a0,90 27.5,178|111,161.6,79 a0,90 27.5,178|
+bicycle|abs|125,174,-64 a158,292 a156,66 - a106,100|125,174,-64 a158,292 a106,100 - a156,66|
+woodchop|obl|F 97,50,-9 82,28 a14,2 82,28|F 97,50,9 147,98 a14,2 147,98|cable:16,10 grip
+russian|obl|112,176,-36 a78,96 162,181|112,176,-36 a16,52 162,181|
+sidebend|obl|F 97,50,-20 a0,0 - a52,-74|F 97,50,4 a5,3 - a52,-74|db
+scappush|serr|119.5,148,69 166,184 40,178|118,144,69 166,184 40,178|reach
+cabpunch|serr|100,97,6 a-24,96 122,182 - 74,182|100,97,10 a86,88 122,182 - 74,182|cable:16,66 grip reach
+floorpunch|serr|125,174,-90 a180,180 158,182|125,174,-90 a180,180 158,182|db reach
+bridge|glute|122,174,-90 126,181 154,182|115,155,-113 123,181 154,182|
+cabkick|glute|104,98,12 150,84 a6,-14 - 106,182|104,98,24 150,84 a-48,-50 - 106,182|rail:152 fcable:214,176
+abmachine|abd|F 132,50 a16,-20 a16,0|F 132,50 a16,-20 a86,16|pad:120,108,60,90 pad:120,142,44,0 kneepads:1
+cababd|abd|F 97,50 a44,-58 a4,2 a64,78 a3,1|F 97,50 a44,-58 a40,38 a64,78 a3,1|rail:190 fcable:226,178
+sidelift|abd|116,172,-90 a78,84 a92,90 a-92,-90 a74,112|116,172,-90 a78,84 a130,128 a-92,-90 a74,112|
+admachine|add|F 132,50 a16,-20 a86,16|F 132,50 a16,-20 a16,0|pad:120,108,60,90 pad:120,142,44,0 kneepads:-1
+cabadd|add|F 97,50 a44,-58 a28,26 a44,-58 a6,3|F 97,50 a44,-58 a-14,-16 a44,-58 a6,3|fcable:14,178
+copen|add|110,161,97 a0,92 26,150 - 46,181|110,151.5,89 a0,92 24,150 - 38,167|box:4,160,46,26
+sumosq|add|F 99,50 a-16,-20 a30,-4|F 118,50 a-16,-20 a63,-25|one
+cabknee|hipf|104,97,2 150,84 a-26,-44 - 106,182|104,97,-3 150,84 a106,14 - 106,182|rail:152 fcable:20,176
+march|hipf|106,97,0 a4,10 a2,-3 - 108,182|106,97,0 a4,10 a112,8 - 108,182|
+slraise|hipf|125,174,-90 a88,92 a94,94 - 158,182|125,174,-90 a88,92 a134,134 - 158,182|
+bwsquat|quad|108,97,4 a10,14 112,182|84,140,36 a86,90 112,182|
+frontsq|quad|106,97,2 a78,-102 ${STAND}|86,140,24 a58,-124 ${STAND}|barfront
+nordic|ham|110,135,0 a30,140 68,180|145,153,55 a30,120 68,180|pad:102,185,44,0 shin
+tibraise|shin|90,99,-4 a2,8 112,182|90,99,-4 a2,8 112,182|wall:66 toes:0,38
+dbtib|shin|92,138,0 a-6,12 138,178|92,138,0 a-6,12 138,178|${SEAT} toes:-16,24 toedb
+heelwalk|shin|106,97,0 a14,24 128,180 - 86,180|106,97,0 a-12,8 86,180 - 128,180|toes:24,24`;
 
 type Pair = [number, number];
 export type Limb = { to: Pair } | { bones: Pair };
@@ -103,8 +159,8 @@ const limb = (t: string | undefined, or: Limb): Limb => (!t || t === '-' ? or : 
 function pose(text: string): Pose {
   const w = text.split(' '), front = w[0] === 'F', none: Limb = { bones: [0, 0] };
   if (front) {
-    const [y, torso] = numbers(w[1]), arm = limb(w[2], none), leg = limb(w[3], { bones: [5, 2] });
-    return { front, hip: [120, y], lean: 0, torso, arm, leg, arm2: limb(w[4], arm), leg2: leg };
+    const [y, torso, lean = 0] = numbers(w[1]), arm = limb(w[2], none), leg = limb(w[3], { bones: [5, 2] });
+    return { front, hip: [120, y], lean, torso, arm, leg, arm2: limb(w[4], arm), leg2: limb(w[5], leg) };
   }
   const [x, y, lean] = numbers(w[0]), arm = limb(w[1], none), leg = limb(w[2], none);
   return { front, hip: [x, y], lean, torso: 50, arm, leg, arm2: limb(w[3], arm), leg2: limb(w[4], leg) };

@@ -1,4 +1,5 @@
 // A 3D barbell in plain WebGL. Plates slide on when they are added, and it only draws while something moves.
+import { drawnBySoftware } from './gpu';
 
 type V3 = [number, number, number];
 export interface BarbellOptions {
@@ -81,13 +82,6 @@ function words(): HTMLCanvasElement {
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a: V3): V3 => { const d = Math.hypot(...a); return [a[0] / d, a[1] / d, a[2] / d]; };
 const ease = (x: number) => 1 - (1 - x) ** 4;
-
-/** Some browsers still offer 3D without a graphics chip, and drawing it on the processor would freeze the page. */
-function drawnBySoftware(gl: WebGLRenderingContext): boolean {
-  let name = String(gl.getParameter(gl.RENDERER));
-  if (/^webkit webgl$/i.test(name)) { const info = gl.getExtension('WEBGL_debug_renderer_info'); if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)); }
-  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
-}
 
 /** Returns null when the device has no graphics chip to draw with, and the page then keeps its plain background. */
 export function barbell(canvas: HTMLCanvasElement, start: Partial<BarbellOptions>): Barbell | null {

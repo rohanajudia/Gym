@@ -81,9 +81,65 @@ hkr|Hanging knee raise|Abs|C|Bodyweight|pub|s|Hang still. Curl your pelvis up as
 capt|Captain's chair knee raise|Abs|C|Bodyweight|mac||Forearms on the pads, shoulders down. Curl your hips up toward your ribs.|Only lifting the thighs.
 pallof|Pallof press|Core|I|Cable machine|cab||Stand side-on to a chest-height cable. Press straight out and don't let it turn you. Reps are per side.|Standing too close to feel any pull.
 deadbug|Dead bug|Core|I|Bodyweight|bw||Lower back pressed to the floor. Extend the opposite arm and leg slowly. Reps are per side.|Letting the back arch.
-sideplank|Side plank|Core|I|Bodyweight|bw|s|Elbow under your shoulder, hips high, body in one line. Hold each side.|Letting the hips sag.`;
+sideplank|Side plank|Core|I|Bodyweight|bw|s|Elbow under your shoulder, hips high, body in one line. Hold each side.|Letting the hips sag.
+incbar|Incline barbell bench press|Chest|C|Free weight|bar|s|Bench at 15–30°. Lower the bar to your upper chest with your forearms vertical. Press up and slightly back until it is over your shoulders.|Bench too steep, so your shoulders do the work.
+lowfly|Low-to-high cable fly|Chest|I|Cable machine|cab|s|Pulleys at the bottom, one step forward, elbows soft. Sweep your hands up and together to chin height. Return slowly.|Bending the elbows and pressing the weight.
+decpush|Feet-raised push-up|Chest|C|Bodyweight|bw|se|Feet on a bench, hands just wider than your shoulders. Keep one line from head to heel. Lower your upper chest to a fist above the floor.|Hips sagging as you tire.
+dip|Chest dip|Chest|C|Bodyweight|mac|s|Support yourself on the bars and lean forward a little. Lower until your upper arms are level with the floor. Press back up smoothly.|Dropping deep into your shoulders at the bottom.
+ohp|Standing barbell shoulder press|Front delts|C|Free weight|bar|sb|Bar on your upper chest, hands just outside your shoulders. Squeeze your glutes and press straight up. Move your head back, then through.|Leaning back and turning it into an incline press.
+frontraise|Dumbbell front raise|Front delts|I|Free weight|db|s|Dumbbells in front of your thighs, elbows soft. Raise to shoulder height without swinging. Lower over 2 seconds.|Leaning back to throw the weight up.
+uprow|Wide-grip cable upright row|Side delts|C|Cable machine|cab|s|Hands wider than your shoulders. Pull your elbows out and up to shoulder height, no higher. Lower slowly.|Using a narrow grip or pulling to your chin.
+cabext|Cable external rotation|Rotator cuff|I|Cable machine|cab||Cable at elbow height, a rolled towel between elbow and ribs. Keep the elbow bent at 90° and turn your forearm outward. Reps are per side.|Letting the elbow drift away from your side.
+sideext|Side-lying external rotation|Rotator cuff|I|Free weight|db||Lie on your side with the top elbow bent at 90° against your ribs. Turn the forearm up past level. Lower over 3 seconds. Reps are per side.|Using a weight that makes you roll back.
+kneeext|Elbow-on-knee external rotation|Rotator cuff|I|Free weight|db|s|Sit with one foot on the bench and that elbow on your knee, bent at 90°. Lower the forearm forward, then turn it back up. Reps are per side.|Lifting the elbow off your knee.
+dbshrug|Dumbbell shrug|Traps|I|Free weight|db||Dumbbells at your sides, arms straight. Lift your shoulders straight up toward your ears. Hold for 1 second and lower fully.|Rolling your shoulders in circles.
+barshrug|Barbell shrug|Traps|I|Free weight|bar||Hold the bar at your thighs, hands outside your legs. Lift your shoulders straight up, pause, and lower fully.|Bending the elbows or bouncing with the knees.
+farmer|Farmer's walk|Forearms|C|Free weight|db||Pick up a heavy pair with a flat back. Walk tall with short, steady steps and level shoulders. Put them down before your grip fails.|Letting the weights swing or your shoulders round.
+barrow|Barbell bent-over row|Back|C|Free weight|bar|b|Hinge until your torso is 30–45° above level, knees soft. Row the bar to your lower ribs. Lower until your arms are straight.|Standing up a little more with every rep.
+yraise|Incline Y raise|Back|I|Free weight|db|s|Face down on an incline bench with light dumbbells, thumbs up. Raise your arms in a Y in line with your body. Pause, then lower slowly.|Going too heavy and shrugging the weight up.
+invrow|Inverted row|Back|C|Bodyweight|bar||Lie under a bar set at hip height, heels on the floor. Pull your chest to the bar with your body in one line. Lower with control.|Letting your hips sag.
+chinup|Chin-up|Back|C|Bodyweight|pub|e|Palms face you, hands at shoulder width. From a full hang, pull your elbows down until your chin clears the bar.|Swinging, or stopping short of straight arms.
+backext|45° back extension|Lower back|I|Bodyweight|mac|b|Set the pad just below your hip bones. Lower with a long spine until your hamstrings stretch. Rise until your body is straight, no further.|Swinging up and arching past straight.
+goodmorning|Barbell good morning|Lower back|C|Free weight|bar|b|Light bar on your upper back, knees soft. Push your hips back until your torso is nearly level. Drive the hips forward to stand.|Rounding your back to get lower.
+birddog|Bird dog|Lower back|I|Bodyweight|bw||On hands and knees, reach one arm and the opposite leg out level. Hold 2 seconds without tilting your hips. Reps are per side.|Lifting the leg so high that your back arches.
+superman|Lying back raise|Lower back|I|Bodyweight|bw|b|Lie face down with your arms out in front. Lift your chest and legs a little off the floor. Hold 2 seconds and lower.|Throwing your head back.
+deadlift|Barbell deadlift|Hamstrings|C|Free weight|bar|b|Bar over mid-foot, back flat, arms straight. Brace and push the floor away. Stand tall with the bar close to your legs, then lower it the same way.|Rounding your lower back or jerking the bar off the floor.
+cgbench|Close-grip bench press|Triceps|C|Free weight|bar|se|Hands at shoulder width, elbows close to your ribs. Lower to your lower chest, then press straight up.|Gripping so narrow that your wrists bend.
+diamond|Close-hands push-up|Triceps|C|Bodyweight|bw|e|Hands under your chest, just inside shoulder width. Let your elbows brush your ribs on the way down. Keep your body in one line.|Letting the elbows flare out wide.
+wristcurl|Dumbbell wrist curl|Forearms|I|Free weight|db|e|Forearms on your thighs or a bench, palms up, wrists past the edge. Let the weight roll down, then curl your knuckles up.|Lifting the forearms to help.
+revwrist|Reverse wrist curl|Forearms|I|Free weight|db|e|Forearms supported, palms down, wrists past the edge. Lift your knuckles, pause, and lower slowly. Go light.|Using a weight that cuts the range short.
+revcurl|Reverse EZ-bar curl|Forearms|I|Free weight|bar|e|Overhand grip, elbows at your sides. Curl to chest height with straight wrists. Lower over 3 seconds.|Letting your wrists fold.
+deadhang|Dead hang|Forearms|I|Bodyweight|pub|s|Hang from a bar with a full grip, shoulders lightly pulled down. Breathe and hold. Step down before your grip gives way.|Dropping off the bar when you tire.
+crunch|Crunch|Abs|I|Bodyweight|bw||On your back, knees bent. Curl your ribs toward your hips until your shoulder blades lift. Lower slowly.|Pulling on your neck with your hands.
+legraise|Lying leg raise|Abs|I|Bodyweight|bw|b|Press your lower back into the floor. Raise straight legs to vertical, then lower only as far as your back stays flat.|Letting your lower back arch off the floor.
+plank|Plank|Core|I|Bodyweight|bw||Elbows under your shoulders. Squeeze your glutes, pull your ribs down and keep one line from head to heel. Keep breathing.|Hips sagging or pushed up high.
+bicycle|Bicycle crunch|Abs|I|Bodyweight|bw||Lift your shoulder blades. Bring one knee in as the opposite shoulder turns toward it, then swap slowly. Reps are per side.|Pedalling fast without turning your chest.
+woodchop|Cable woodchop|Core|I|Cable machine|cab|b|Pulley high, feet wide. Pull across your body to the opposite hip, turning your chest and hips together. Reps are per side.|Pulling with the arms instead of turning.
+russian|Russian twist|Core|I|Bodyweight|bw|b|Sit back slightly with a long spine, heels on the floor. Turn your chest from side to side. Both sides make one rep.|Moving only the arms with a rounded back.
+sidebend|Dumbbell side bend|Core|I|Free weight|db|b|Hold one dumbbell. Bend toward it, then pull yourself upright with the opposite side of your waist. Reps are per side.|Holding a dumbbell in each hand, which cancels out the work.
+scappush|Scapular push-up|Serratus|I|Bodyweight|bw||In a push-up position with straight arms, let your chest sink between your shoulder blades. Then push the floor away to spread them.|Bending your elbows.
+cabpunch|Standing cable punch|Serratus|I|Cable machine|cab||Cable at chest height behind you. Press forward, then reach a little further so your shoulder blade slides around your ribs. Reps are per side.|Stopping before the extra reach.
+floorpunch|Lying dumbbell reach|Serratus|I|Free weight|db||On your back, dumbbells straight up over your shoulders. Keep your elbows locked and reach for the ceiling. Lower the shoulders slowly.|Bending your elbows to help.
+bridge|Glute bridge|Glutes|C|Bodyweight|bw||On your back, feet flat near your hips. Squeeze your glutes and lift until your body is straight from shoulder to knee. Pause.|Pushing up with your lower back.
+cabkick|Cable glute kickback|Glutes|I|Cable machine|cab||Ankle strap on the low pulley, hold the frame. Push the leg back without arching your back. Pause. Reps are per leg.|Swinging the leg for height.
+abmachine|Hip abduction machine|Outer hips|I|Machine|mac||Sit tall with the pads outside your knees. Push your knees apart, pause, and return over 2 seconds.|Letting the weights slam back.
+cababd|Standing cable hip abduction|Outer hips|I|Cable machine|cab||Strap on the ankle away from the stack, hold on. Lift that leg out to the side with your toes forward. Reps are per leg.|Leaning over to swing the leg.
+sidelift|Side-lying leg raise|Outer hips|I|Bodyweight|bw||Lie on your side with your hips stacked. Lift the top leg with the foot level. Lower slowly. Reps are per leg.|Rolling backward, so the front of your hip takes over.
+admachine|Hip adduction machine|Inner thighs|I|Machine|mac||Start where you feel a mild stretch. Squeeze your knees together, pause, and open slowly.|Starting too wide with too much weight.
+cabadd|Standing cable hip adduction|Inner thighs|I|Cable machine|cab||Strap on the ankle nearest the stack, hold on. Pull that leg across in front of the other. Return slowly. Reps are per leg.|Twisting your hips to get more range.
+copen|Copenhagen side plank|Inner thighs|I|Bodyweight|bw|k|Side plank with your top knee on a bench. Lift your hips and squeeze the lower leg up toward the bench. Hold each side.|Putting your foot on the bench before the knee version is easy.
+sumosq|Wide-stance dumbbell squat|Inner thighs|C|Free weight|db|h|Feet wide, toes turned out, one dumbbell between your legs. Sit straight down with your knees over your toes, then stand.|Letting your knees fall inward.
+cabknee|Cable knee drive|Hip flexors|I|Cable machine|cab|h|Strap on one ankle, back to the low pulley, hold on. Drive the knee up past hip height. Lower slowly. Reps are per leg.|Leaning back to lift the knee.
+march|Standing knee raise|Hip flexors|I|Bodyweight|bw||Stand tall and hold on if you need to. Lift one knee above hip height and hold 2 seconds. Reps are per leg.|Rounding your lower back to get higher.
+slraise|Straight-leg raise|Hip flexors|I|Bodyweight|bw||On your back, one knee bent. Tighten the thigh of the straight leg and lift it as high as the other knee. Lower slowly. Reps are per leg.|Bending the leg you lift.
+bwsquat|Bodyweight squat|Quads|C|Bodyweight|bw||Feet shoulder width, arms forward. Sit down between your hips as deep as you can with your heels flat. Stand tall.|Heels lifting or knees falling inward.
+frontsq|Barbell front squat|Quads|C|Free weight|bar|keb|Bar on the front of your shoulders, elbows high. Sit straight down with an upright chest. Drive up through mid-foot.|Dropping your elbows, so the bar pulls you forward.
+nordic|Nordic hamstring curl|Hamstrings|I|Bodyweight|bw|k|Kneel on a pad with your heels held down. Stay straight from knee to head and lower as slowly as you can. Push off the floor to return.|Bending at the hips to make it easier.
+tibraise|Wall toe raise|Shins|I|Bodyweight|bw||Lean your back on a wall with your heels a foot's length away from it. Keep your legs straight and pull your toes up high. Lower slowly.|Rocking your hips instead of using your shins.
+dbtib|Seated dumbbell toe raise|Shins|I|Free weight|db||Sit on a bench with a light dumbbell held between your feet. Pull your toes up toward your shins. Lower slowly.|Letting the weight drop between reps.
+heelwalk|Heel walk|Shins|I|Bodyweight|bw||Lift your toes and the balls of your feet. Walk on your heels with small steps, standing tall.|Letting your toes sink as you tire.`;
 
-const HOLDS = ['wallsit', 'sideplank'];
+const HOLDS = ['wallsit', 'sideplank', 'farmer', 'deadhang', 'plank', 'copen', 'heelwalk'];
 
 export const LIBRARY: Record<string, Exercise> = Object.fromEntries(
   RAW.split('\n').map((line) => {

@@ -1,0 +1,8 @@
+{"body":["Body under the muscles",[]],"neck":["Neck",["Sternocleidomastoid","Scalenes","Splenius","Sternohyoid","Omohyoid","Levator scapulae"]],
+"chestU":["Upper chest",["Pectoralis major, clavicular head"]],"chest":["Chest",["Pectoralis major, sternal and abdominal heads"]],
+"deltF":["Front delts",["Deltoid, clavicular part"]],"deltS":["Side delts",["Deltoid, acromial part"]],"deltR":["Rear delts",["Deltoid, spinal part"]],"cuff":["Rotator cuff",["Infraspinatus","Teres minor","Supraspinatus"]],
+"trapsU":["Upper traps",["Trapezius, upper part"]],"midback":["Mid back",["Trapezius, middle and lower parts","Rhomboids"]],"lats":["Lats",["Latissimus dorsi","Teres major"]],"lower":["Lower back",["Erector spinae","Multifidus"]],
+"biceps":["Biceps",["Biceps brachii","Brachialis"]],"triceps":["Triceps",["Triceps brachii","Anconeus"]],"forearms":["Forearms",["Brachioradialis","Wrist and finger flexors","Wrist and finger extensors"]],
+"abs":["Abs",["Rectus abdominis"]],"obliques":["Obliques",["External oblique"]],"serratus":["Serratus",["Serratus anterior"]],
+"glutes":["Glutes",["Gluteus maximus"]],"abductors":["Outer hips",["Gluteus medius","Gluteus minimus","Tensor fasciae latae"]],"adductors":["Inner thighs",["Adductor longus, brevis and magnus","Gracilis","Pectineus"]],"hipflex":["Hip flexors",["Iliopsoas","Sartorius"]],
+"quads":["Quads",["Rectus femoris","Vastus lateralis, medialis and intermedius"]],"hams":["Hamstrings",["Biceps femoris","Semitendinosus","Semimembranosus"]],"calves":["Calves",["Gastrocnemius","Soleus"]],"shins":["Shins",["Tibialis anterior","Toe extensors","Fibularis"]]}

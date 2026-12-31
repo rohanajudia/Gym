@@ -42,8 +42,12 @@ export function drawMove(id: string, t: number): string {
   const chest = at(hip, 180 - lean, torso), head = at(chest, 180 - lean + (front ? 0 : lean > 50 ? -8 : 0), front && torso < 30 ? 10 : 20);
   const part = (k: 'arm' | 'arm2' | 'leg' | 'leg2', from: P, side: number) => solve(from, (A as Pose)[k], (B as Pose)[k], t, k.startsWith('arm') ? ARM : front && hip[1] > 120 ? [16, 40] : LEG, k.startsWith('arm') ? -1 : 1, side);
   const wide = front ? 17 : 0, hipWide = front ? 9 : 0;
-  const s1: P = [chest[0] - wide, chest[1] + (front ? 3 : 2)], s2: P = [chest[0] + wide, s1[1]];
+  // Leaning sideways tilts the shoulders. Shrugging lifts them, and reaching slides them forward on the ribs.
+  const tilt = (x: number, y: number): P => { const a = (lean * Math.PI) / 180; return [chest[0] + x * Math.cos(a) - y * Math.sin(a), chest[1] + x * Math.sin(a) + y * Math.cos(a)]; };
+  const slide = (q: P): P => (has('shrug') ? [q[0], q[1] - 8 * t] : has('reach') ? at(q, 90 - lean, 7 * t) : q);
+  const s1 = slide(front ? tilt(-wide, 3) : [chest[0], chest[1] + 2]), s2 = slide(front ? tilt(wide, 3) : [chest[0], chest[1] + 2]);
   const arm = part('arm', s1, front ? -1 : 1), arm2 = part('arm2', s2, 1), leg = part('leg', [hip[0] - hipWide, hip[1]], front ? -1 : 1), leg2 = part('leg2', [hip[0] + hipWide, hip[1]], 1);
+  const middle: P = [(arm[1][0] + arm2[1][0]) / 2, (arm[1][1] + arm2[1][1]) / 2], pull = has('rod') ? middle : arm[1];
   const [elbow, hand] = arm, [knee, foot] = leg, still = has('toe'), hands = front && !('bones' in A.arm2 && A.arm2 !== A.arm) ? [hand, arm2[1]] : [hand];
   let under = '', over = '', behind = line('floor', 2, [-200, FLOOR + 2], [440, FLOOR + 2]);
 
@@ -57,7 +61,9 @@ export function drawMove(id: string, t: number): string {
     if (k === 'wall') behind += box('pad', x - 10, 40, 8, FLOOR - 38, 2);
     if (k === 'beam') behind += line('iron', 5, [124, -14], [124, x]);
     if (k === 'rail') behind += line('iron', 3, [x, 8], [x, FLOOR]);
-    if (k === 'cable') under += (y > 0 ? line('iron', 6, [x, y - 14], [x, FLOOR]) : '') + line('rope', 1.6, [x, y], hand) + dot('steel', [x, y], 5);
+    if (k === 'cable') under += (y > 0 ? line('iron', 6, [x, y - 14], [x, FLOOR]) : '') + line('rope', 1.6, [x, y], pull) + dot('steel', [x, y], 5);
+    if (k === 'fcable') under += line('iron', 6, [x, y - 14], [x, FLOOR]) + line('rope', 1.6, [x, y], foot) + dot('steel', [x, y], 5);
+    if (k === 'bars') behind += line('iron', 5, [x - 26, y], [x + 26, y]) + line('iron', 5, [x - 22, y], [x - 22, FLOOR]) + line('iron', 5, [x + 22, y], [x + 22, FLOOR]);
     if (k === 'cable2') under += line('iron', 6, [x, y - 14], [x, FLOOR]) + line('rope', 1.6, [x, y], arm2[1]) + dot('steel', [x, y], 5);
     if (k === 'arm') under += line('iron', 6, [x, FLOOR], [x, y], hand) + dot('steel', [x, y], 5);
     if (k === 'pole') under += line('steel', 5, [x, y], hand) + dot('iron', [x, y], 5);
@@ -65,8 +71,9 @@ export function drawMove(id: string, t: number): string {
   }
   if (has('back')) under += line('pad', 9, at(at(hip, -90 - lean, 17), -lean, 6), at(at(chest, -90 - lean, 17), 180 - lean, 14));
 
+  const lifted = prop('toes'), toeOf = (k: P, f: P, s: P): P => (front ? [f[0] + (s[0] < s1[0] + 1 ? -5 : 5), f[1] + 4] : still ? [prop('toe')![0], prop('toe')![1]] : lifted ? at(f, 90 + mix(lifted[0], lifted[1], t), 14) : footOf(k, f));
   const body = (c: string, [e, h]: [P, P], [k, f]: [P, P], s: P, base: P) => {
-    const toe: P = front ? [f[0] + (s[0] < 120 ? -5 : 5), f[1] + 4] : still ? [prop('toe')![0], prop('toe')![1]] : footOf(k, f);
+    const toe = toeOf(k, f, s);
     return { leg: line('cut', 18, base, k, f) + line(c, 15, base, k) + line(c, 11, k, f) + line(c, 8, f, toe), arm: line('cut', 14, s, e, h) + line(c, 10, s, e) + line(c, 8.5, e, h) + dot(`${c} joint`, h, 5) };
   };
   const far = body(front ? 'near' : 'far', arm2, leg2, s2, [hip[0] + hipWide, hip[1]]), near = body('near', arm, leg, s1, [hip[0] - hipWide, hip[1]]);
@@ -78,6 +85,11 @@ export function drawMove(id: string, t: number): string {
     if (lit === 'chest') glow = line('lit', 13, [chest[0] - 9, chest[1] + 13], [chest[0] - 5, chest[1] + 14]) + line('lit', 13, [chest[0] + 9, chest[1] + 13], [chest[0] + 5, chest[1] + 14]);
     if (lit === 'side' || lit === 'rear') glow = hands.length > 1 ? both((s) => dot('lit full', s, 7)) : dot('lit full', s1, 7);
     if (lit === 'bi') glow = strip(s1, elbow, 0.3, 0.85, 0, 7);
+    if (lit === 'cuff') glow = dot('lit full', s1, 6.5);
+    if (lit === 'trap') glow = line('lit', 7, [chest[0] - 5, chest[1] - 8], [s1[0] + 2, s1[1] - 4]) + line('lit', 7, [chest[0] + 5, chest[1] - 8], [s2[0] - 2, s2[1] - 4]);
+    if (lit === 'obl') glow = line('lit', 7, tilt(-11, torso * 0.45), [hip[0] - 9, hip[1] - 5]) + line('lit', 7, tilt(11, torso * 0.45), [hip[0] + 9, hip[1] - 5]);
+    if (lit === 'add') glow = strip([hip[0] - hipWide, hip[1]], knee, 0.15, 0.85, -3.5, 6.5) + (has('fcable') ? '' : strip([hip[0] + hipWide, hip[1]], leg2[0], 0.15, 0.85, 3.5, 6.5));
+    if (lit === 'abd') glow = dot('lit full', [hip[0] - 13, hip[1] + 1], 7) + (has('fcable') ? '' : dot('lit full', [hip[0] + 13, hip[1] + 1], 7));
   } else {
     if (lit === 'chest') glow = strip(...down, 0.16, 0.4, -7, 9);
     if (lit === 'back') glow = strip(...down, 0.14, 0.72, 8, 8);
@@ -89,6 +101,15 @@ export function drawMove(id: string, t: number): string {
     if (lit === 'ham') glow = strip(hip, knee, 0.25, 0.9, 4, 7.5);
     if (lit === 'glute') glow = dot('lit full', at(hip, -90 - lean, 5), 9);
     if (lit === 'calf') glow = strip(knee, foot, 0.12, 0.5, 3, 7);
+    if (lit === 'shin') glow = strip(knee, foot, 0.12, 0.62, -3.2, 5.5);
+    if (lit === 'fore') glow = strip(elbow, hand, 0.12, 0.7, 0, 6);
+    if (lit === 'obl') glow = strip(...down, 0.45, 0.9, 0, 9);
+    if (lit === 'low') glow = strip(...down, 0.55, 0.96, 7, 8);
+    if (lit === 'serr') glow = strip(...down, 0.24, 0.5, -3, 9);
+    if (lit === 'cuff') glow = dot('lit full', at(s1, -90 - lean, 2), 6.5);
+    if (lit === 'add') glow = strip(hip, knee, 0.15, 0.85, -3, 7);
+    if (lit === 'abd') glow = dot('lit full', at(hip, -90 - lean + 180, 4), 8);
+    if (lit === 'hipf') glow = strip(hip, knee, 0, 0.34, -5, 7);
   }
 
   const disc = (p: P, r: number) => dot('plate', p, r) + dot('steel', p, 4.5);
@@ -96,7 +117,15 @@ export function drawMove(id: string, t: number): string {
     if (has('db')) over += front ? line('plate', 11, [h[0] - 9, h[1] + 2], [h[0] - 7, h[1] + 2]) + line('plate', 11, [h[0] + 7, h[1] + 2], [h[0] + 9, h[1] + 2]) + line('steel', 4, [h[0] - 6, h[1] + 2], [h[0] + 6, h[1] + 2]) : disc(h, 9.5);
     if (has('grip')) over += line('steel', 5, [h[0], h[1] - 5], [h[0], h[1] + 5]);
   }
-  if (has('bar')) over += disc(hand, id === 'ezcurl' ? 13 : 20);
+  if (has('bar')) over += disc(hand, /^(ez|rev)curl$/.test(id) ? 13 : 20);
+  if (has('barfront')) over += disc(at(chest, 90 - lean, 12), 20);
+  if (has('rod')) over += line('steel', 4, [hand[0] - 9, hand[1]], [arm2[1][0] + 9, arm2[1][1]]);
+  if (has('longbar')) over += line('steel', 4, [38, hand[1]], [202, hand[1]]) + [48, 58, 182, 192].map((x) => line('plate', 8, [x, hand[1] - 15], [x, hand[1] + 15])).join('');
+  if (has('one')) over += line('steel', 4, middle, [middle[0], middle[1] + 16]) + [2, 18].map((y) => line('plate', 9, [middle[0] - 6, middle[1] + y], [middle[0] + 6, middle[1] + y])).join('');
+  const bend = prop('wrist'), side = prop('kneepads')?.[0];
+  if (bend) { const end = at(hand, mix(bend[0], bend[1], t), 10); over += line('near', 8, hand, end) + disc(end, 9); }
+  if (has('toedb')) over += disc(at(toeOf(knee, foot, s1), 180, 5), 8);
+  if (side) over += dot('pad edge', [knee[0] - 8 * side, knee[1]], 7) + dot('pad edge', [leg2[0][0] + 8 * side, leg2[0][1]], 7);
   if (has('barback')) over += disc(at(at(chest, -90 - lean, 9), -lean, 1), 20);
   if (has('barhip')) over += disc(at(hip, 90 - lean, 14), 20);
   if (has('belt')) over += line('steel', 9, at(at(hip, 90 - lean, 11), 180 - lean, 8), at(at(hip, 90 - lean, 11), -lean, 8));
@@ -111,9 +140,10 @@ export function drawMove(id: string, t: number): string {
   if (has('shoulder')) over += line('pad', 9, [chest[0] - 10, chest[1] - 7], [chest[0] + 10, chest[1] - 7]);
   if (has('cuff')) for (const e of [elbow, arm2[0]]) over += dot('pad edge', e, 7);
 
-  const trunk = front ? `<path class="near solid" d="M${n(chest[0] - 19)} ${n(chest[1])}Q${n(chest[0])} ${n(chest[1] - 7)} ${n(chest[0] + 19)} ${n(chest[1])}L${n(hip[0] + 14)} ${n(hip[1] + 4)}H${n(hip[0] - 14)}Z"/>` : line('near', 21, chest, at(chest, -lean, torso * 0.4)) + line('near', 18, at(chest, -lean, torso * 0.4), hip);
+  const xy = (x: number, y: number) => tilt(x, y).map(n).join(' ');
+  const trunk = front ? `<path class="near solid" d="M${xy(-19, 0)}Q${xy(0, -7)} ${xy(19, 0)}L${n(hip[0] + 14)} ${n(hip[1] + 4)}H${n(hip[0] - 14)}Z"/>` : line('near', 21, chest, at(chest, -lean, torso * 0.4)) + line('near', 18, at(chest, -lean, torso * 0.4), hip);
   const neck = line('near', 9, chest, head), skull = dot('near joint', head, 10.5);
-  return behind + under + (front ? far.leg + near.leg + trunk + neck + skull + (lit === 'chest' ? glow : '') + far.arm + near.arm + (lit === 'chest' ? '' : glow) : far.arm + far.leg + neck + trunk + skull + near.leg + (/bi|tri|front|rear|side/.test(lit) ? near.arm + glow : glow + near.arm)) + over;
+  return behind + under + (front ? far.leg + near.leg + trunk + neck + skull + (lit === 'chest' ? glow : '') + far.arm + near.arm + (lit === 'chest' ? '' : glow) : far.arm + far.leg + neck + trunk + skull + near.leg + (/^(bi|tri|front|rear|side|fore|cuff)$/.test(lit) ? near.arm + glow : glow + near.arm)) + over;
 }
 const frames: Record<string, string> = {};
 /** A viewBox that fits the whole movement closely, always in the same proportions. */

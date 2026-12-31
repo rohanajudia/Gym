@@ -2,7 +2,8 @@ export type Joint = 's' | 'e' | 'b' | 'k' | 'h';
 export type Gear = 'bar' | 'db' | 'cab' | 'mac' | 'leg' | 'bw' | 'pub';
 export type Muscle =
   | 'Chest' | 'Front delts' | 'Side delts' | 'Rear delts' | 'Triceps' | 'Biceps' | 'Back'
-  | 'Quads' | 'Hamstrings' | 'Glutes' | 'Calves' | 'Abs' | 'Core';
+  | 'Quads' | 'Hamstrings' | 'Glutes' | 'Calves' | 'Abs' | 'Core'
+  | 'Traps' | 'Rotator cuff' | 'Lower back' | 'Forearms' | 'Serratus' | 'Inner thighs' | 'Outer hips' | 'Hip flexors' | 'Shins';
 
 export interface Exercise {
   id: string;
