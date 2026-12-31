@@ -92,6 +92,9 @@ function Question({ q, p }: { q: Question; p: Profile }) {
   );
 }
 
+/** The unit of every weight in the app. Measurements follow it. */
+const Units = ({ p }: { p: Profile }) => <Choice<Profile['unit']> label="Weight unit" options={[['kg', 'Kilograms'], ['lb', 'Pounds']]} value={p.unit} onPick={(u) => editProfile((d) => { d.unit = u; })} />;
+
 function Steps({ p, step, editing }: { p: Profile; step: number; editing: boolean }) {
   if (step > LAST)
     return (
@@ -125,7 +128,7 @@ function Steps({ p, step, editing }: { p: Profile; step: number; editing: boolea
         <>
           <p className="soft hint">Optional. It sets your protein target.</p>
           <div className="opts">
-            <Choice label="Units" options={[['kg', 'kg'], ['lb', 'lb']]} value={p.unit} onPick={(u) => editProfile((d) => { d.unit = u; })} />
+            <Units p={p} />
             <WeightBox id="bw" label={`Body weight in ${p.unit}`} placeholder={`Body weight in ${p.unit}`} kg={p.bw} unit={p.unit} onKg={(v) => editProfile((d) => { d.bw = v; })} onEnter={next} />
           </div>
         </>
@@ -147,12 +150,13 @@ function You({ p }: { p: Profile }) {
     <section className="wrap stack">
       <h1>{levelOf(p).intermediate ? 'Intermediate' : 'Beginner'} lifter</h1>
       {isBlocked(p) ? <NeedsDoctor /> : <ReminderCard />}
+      <div className="card units"><div><h2>Weights in kg or pounds</h2><p className="soft flush">Everything you logged is converted. You can also switch next to any weight.</p></div><Units p={p} /></div>
       <div className="duo">
         <div className="card">
           <h2>Your answers</h2>
           <div className="answers">
             {QUESTIONS.map((q, i) => <button className="row" key={q.k} data-edit={i} onClick={() => edit(i)}><span>{q.n}</span><b>{answerText(p, q)}</b></button>)}
-            <button className="row" data-edit={LAST} onClick={() => edit(LAST)}><span>Units and body weight</span><b>{p.bw ? `${show(p.bw, p.unit)} ${p.unit}` : `${p.unit}, weight not set`}</b></button>
+            <button className="row" data-edit={LAST} onClick={() => edit(LAST)}><span>Body weight</span><b>{p.bw ? `${show(p.bw, p.unit)} ${p.unit}` : 'Not set'}</b></button>
           </div>
         </div>
         <div className="stack">

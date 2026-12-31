@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, type ButtonProps } from '@astryxdesign/core/Button';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
@@ -113,9 +113,24 @@ export function NumberBox({ value, onValue, ...rest }: { value: number | null; o
 }
 /** The same for a weight, stored in kg and shown in the person's unit. */
 export function WeightBox({ kg, unit, onKg, ...rest }: { kg: number | null; unit: Unit; onKg: (v: number | null) => void; id?: string; label: string; onEnter?: () => void; placeholder?: string }) {
-  const shown = show(kg, unit);
-  return <NumberBox {...rest} value={shown === '' ? null : Number(shown)} onValue={(v) => onKg(v == null ? null : toKg(String(v), unit))} />;
+  const shown = show(kg, unit), typed = useRef(''), was = useRef(unit);
+  // A number typed by hand was read off the weight. If only its unit was wrong, the number stays. Any other weight is converted.
+  useLayoutEffect(() => {
+    const before = show(kg, was.current), changed = was.current !== unit;
+    was.current = unit;
+    if (changed && typed.current && typed.current === before) onKg(toKg(typed.current, unit));
+  }, [unit]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the unit changes
+  return <NumberBox {...rest} value={shown === '' ? null : Number(shown)} onValue={(v) => { typed.current = v == null ? '' : String(v); onKg(v == null ? null : toKg(String(v), unit)); }} />;
 }
+/** Kilograms or pounds, next to a weight. It applies to every weight in the app. */
+export const UnitSwitch = ({ unit }: { unit: Unit }) => (
+  <span className="unit">
+    <SegmentedControl label="Weight unit" size="sm" value={unit} onChange={(u) => editProfile((p) => { p.unit = u as Unit; })}>
+      <SegmentedControlItem value="kg" label="kg" data-unit="kg" />
+      <SegmentedControlItem value="lb" label="lb" data-unit="lb" />
+    </SegmentedControl>
+  </span>
+);
 export const NeedsDoctor = () => (
   <div className="notice">
     <p><b>See a doctor before you start.</b> One of your health answers needs medical clearance before hard training. Your plan stays hidden until then.</p>

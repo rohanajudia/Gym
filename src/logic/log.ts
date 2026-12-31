@@ -8,11 +8,20 @@ import { describe, itemsOf, planFor, repsLeft, titleOf, weekNo, workoutOn, type 
 
 export const LB = 2.2046226;
 export const toNumber = (v: unknown): number | null => (v === '' || v == null || !isFinite(Number(v)) || Number(v) < 0 ? null : Number(v));
-export const show = (kg: number | null, unit: Unit) => (kg == null ? '' : String(Math.round((unit === 'lb' ? kg * LB : kg) * 10) / 10));
+/** A weight in the person's unit, with one decimal. Quarters are kept whole, because small plates come in them. */
+export const show = (kg: number | null, unit: Unit) => {
+  if (kg == null) return '';
+  const v = unit === 'lb' ? kg * LB : kg, quarter = Math.round(v * 4) / 4;
+  return String(Math.abs(v - quarter) < 0.001 ? quarter : Math.round(v * 10) / 10);
+};
 export const toKg = (text: string, unit: Unit) => {
   const v = toNumber(text);
   return v == null ? null : unit === 'lb' ? v / LB : v;
 };
+/** What − and + change. A bar takes a plate on each side, so its smallest step is two of the smallest plates. */
+export const stepOf = (x: Exercise, unit: Unit) => (x.compound || x.gear === 'bar' ? (unit === 'lb' ? 5 : 2.5) : unit === 'lb' ? 2.5 : 1);
+/** The next full step up or down. From 132.3 lb, a weight once logged in kg, that is 135 or 130. */
+export const stepTo = (v: number, step: number, by: 1 | -1) => Math.max(0, (by > 0 ? Math.floor(v / step + 1e-6) + 1 : Math.ceil(v / step - 1e-6) - 1) * step);
 const roundTo = (kg: number, step: number, unit: Unit) => (unit === 'lb' ? (Math.round((kg * LB) / step) * step) / LB : Math.round(kg / step) * step);
 
 /* ---------- reading the log ---------- */
@@ -86,7 +95,7 @@ export function target(s: AppState, key: Key, e: Item): Target {
   const top = Math.max(...d.map((r) => r.w ?? 0)), fewest = Math.min(...d.map((r) => r.r));
   const allTop = d.length >= 2 && d.every((r) => r.r >= e.hi), below = (x: Session) => doneSets(x, id).every((r) => r.r < e.lo);
   const bigLeg = /Quads|Ham|Glutes/.test(e.x.muscle) && e.x.compound;
-  const add = bigLeg ? (lbs ? 10 : 5) : e.x.compound ? (lbs ? 5 : 2.5) : lbs ? 2.5 : 1, step = lbs ? 2.5 : 0.5;
+  const add = bigLeg ? (lbs ? 10 : 5) : stepOf(e.x, unit), step = e.x.gear === 'bar' ? stepOf(e.x, unit) : lbs ? 2.5 : 0.5;
   const last = `Last time: ${top ? `${show(top, unit)} ${unit} × ` : ''}${d.map((r) => r.r).join(', ')}. `, down = roundTo(top * 0.9, step, unit), lighter = top ? down : null;
   if (t.ready === 'pain') return { w: lighter, r: e.lo, why: `${last}You reported pain, so go lighter or swap, and stop if it returns.` };
   if (week === 8) return { w: lighter, r: e.lo, why: last + (top ? `Deload: use about ${show(down, unit)} ${unit}.` : 'Deload: stop well short of failure.') };

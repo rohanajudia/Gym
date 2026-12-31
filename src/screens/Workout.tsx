@@ -5,10 +5,10 @@ import { CountUp } from '../components/CountUp';
 import { HowTo, Still } from '../components/Demo';
 import { newId, PickExercise } from '../components/ItemList';
 import { Both } from '../components/Muscles';
-import { Alternatives, Big, Choice, NeedsDoctor, NumberBox, Sheet, WeightBox } from '../components/bits';
+import { Alternatives, Big, Choice, NeedsDoctor, NumberBox, Sheet, UnitSwitch, WeightBox } from '../components/bits';
 import { DAY_NAMES } from '../data/workouts';
 import { clock, today } from '../logic/dates';
-import { countSets, doneCount, doneSets, history, LB, nextSet, oneRep, planOn, progressOf, scoreOf, sessionOn, setsText, show, target, toKg, volume, workoutFor } from '../logic/log';
+import { countSets, doneCount, doneSets, history, LB, nextSet, oneRep, planOn, progressOf, scoreOf, sessionOn, setsText, show, stepOf, stepTo, target, toKg, volume, workoutFor } from '../logic/log';
 import { coolList, coolTime, doseFor, isBlocked, nextDay, range, repsLeft, unitOf, warmList, warmTime, weekNo, workoutOn, type Workout as Plan } from '../logic/plan';
 import { LIMITS } from '../logic/saved';
 import type { AppState, CustomItem, Exercise, Item, Key, Session, Unit } from '../types';
@@ -114,10 +114,9 @@ function type(change: Partial<Draft>) {
 function stepBy(field: 'w' | 'r', by: 1 | -1) {
   const c = current();
   if (!c) return;
-  const { e, draft, unit } = c, lbs = unit === 'lb';
+  const { e, draft, unit } = c;
   if (field === 'r') return type({ r: Math.max(0, (draft.r ?? 0) + by * (e.x.hold ? 5 : 1)) });
-  const step = e.x.compound ? (lbs ? 5 : 2.5) : lbs ? 2.5 : 1;
-  const next = draft.w == null ? (e.x.gear === 'bar' ? (lbs ? 45 : 20) : step) : Math.max(0, Number(show(draft.w, unit)) + by * step);
+  const step = stepOf(e.x, unit), next = draft.w == null ? (e.x.gear === 'bar' ? (unit === 'lb' ? 45 : 20) : step) : stepTo(Number(show(draft.w, unit)), step, by);
   type({ w: toKg(String(next), unit) });
 }
 
@@ -175,7 +174,7 @@ function LoadedBar({ kg, unit }: { kg: number | null; unit: Unit }) {
 }
 
 /** A minus and a plus button around a big number. Holding a button repeats it. */
-function Stepper({ field, label, children, onStep }: { field: 'w' | 'r'; label: string; children: React.ReactNode; onStep: (by: 1 | -1) => void }) {
+function Stepper({ field, label, children, beside, onStep }: { field: 'w' | 'r'; label: string; children: React.ReactNode; beside?: React.ReactNode; onStep: (by: 1 | -1) => void }) {
   const timer = useRef(0), held = useRef(false);
   const stop = () => clearTimeout(timer.current);
   useEffect(() => stop, []);
@@ -185,7 +184,7 @@ function Stepper({ field, label, children, onStep }: { field: 'w' | 'r'; label: 
       onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
       onClick={() => { if (held.current) held.current = false; else onStep(by); }}>{by < 0 ? '−' : '+'}</button>
   );
-  return <div className="step">{button(-1)}<label>{label}{children}</label>{button(1)}</div>;
+  return <div className="step"><div className="named"><label htmlFor={`in-${field}`}>{label}</label>{beside}</div>{button(-1)}{children}{button(1)}</div>;
 }
 
 function RestClock({ work }: { work: Work }) {
@@ -336,7 +335,7 @@ function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
   return (
     <>
       <div className="title">
-        <Still x={x} />
+        <Still x={x} large />
         <h1 id="xh" tabIndex={-1}>{x.name}</h1>
         <p>{e.n} sets of {range(e)} {unitOf(e)}, stop {repsLeft(s.p, weekNo(s.p))} early</p>
       </div>
@@ -355,7 +354,7 @@ function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
             <><p className="num" style={{ fontSize: 'var(--t5)', margin: '16px 0 0' }}>All {e.n} sets done</p>{effort}{onward}</>
           ) : (
             <>
-              <Stepper field="w" label={`${x.bodyweight ? 'Added weight' : 'Weight'}, ${unit}`} onStep={(by) => stepBy('w', by)}><WeightBox key={`w${set}`} id="in-w" label={`${x.bodyweight ? 'Added weight' : 'Weight'}, ${unit}`} placeholder="0" kg={draft.w} unit={unit} onKg={(w) => type({ w })} onEnter={save} /></Stepper>
+              <Stepper field="w" label={x.bodyweight ? 'Added weight' : 'Weight'} beside={<UnitSwitch unit={unit} />} onStep={(by) => stepBy('w', by)}><WeightBox key={`w${set}`} id="in-w" label={`${x.bodyweight ? 'Added weight' : 'Weight'}, ${unit}`} placeholder="0" kg={draft.w} unit={unit} onKg={(w) => type({ w })} onEnter={save} /></Stepper>
               {ON_BAR.includes(x.id) && <div id="load"><LoadedBar kg={draft.w} unit={unit} /></div>}
               <Stepper field="r" label={x.hold ? 'Seconds' : 'Reps'} onStep={(by) => stepBy('r', by)}><NumberBox key={`r${set}`} id="in-r" label={x.hold ? 'Seconds' : 'Reps'} placeholder="0" value={draft.r} onValue={(r) => type({ r })} onEnter={save} /></Stepper>
               <p id="err" role="alert" hidden={!error}>{error}</p>

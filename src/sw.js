@@ -5,6 +5,8 @@ const FILES = ['__FILES__'];
 // The name includes the folder, because other sites on the same address share cache storage.
 const PREFIX = 'gym-coach ' + self.registration.scope;
 const CACHE = PREFIX + ' ' + VERSION;
+// The exercise pictures have a cache of their own, which stays when only the app changes.
+const PICTURES = PREFIX + ' pictures __PICTURES__';
 
 // The name of a file in assets/ changes with its content, and fonts never change, so any copy already on the phone is right.
 const keep = async (cache, file) => {
@@ -15,7 +17,26 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => keep(c, f)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((names) => Promise.all(names.filter((n) => n.startsWith(PREFIX) && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((names) => Promise.all(names.filter((n) => n.startsWith(PREFIX) && n !== CACHE && n !== PICTURES).map((n) => caches.delete(n)))).then(() => self.clients.claim()));
+});
+// A picture is kept from the first time it is seen.
+const picture = async (request) => {
+  const cache = await caches.open(PICTURES), hit = await cache.match(request, { ignoreSearch: true });
+  if (hit) return hit;
+  const answer = await fetch(request);
+  if (answer.ok) await cache.put(request, answer.clone()).catch(() => {}); // no room left: it is still shown
+  return answer;
+};
+// The app also asks for the ones its workouts need, so that they are there without signal.
+self.addEventListener('message', (e) => {
+  const { scope } = self.registration, asked = Array.isArray(e.data?.pictures) ? e.data.pictures : [];
+  e.waitUntil((async () => {
+    const cache = await caches.open(PICTURES), had = new Set((await cache.keys()).map((r) => r.url));
+    const left = asked.map((f) => new URL(f, scope).href).filter((url) => url.startsWith(`${scope}pictures/`) && !had.has(url));
+    // A few at a time, so that what is on the screen comes first. After a failure the next start goes on.
+    const some = async () => { for (let url; (url = left.shift()); ) { const answer = await fetch(url); if (!answer.ok) return; await cache.put(url, answer); } };
+    await Promise.all([some(), some(), some()]).catch(() => {});
+  })());
 });
 self.addEventListener('fetch', (e) => {
   const { request } = e;
@@ -23,6 +44,7 @@ self.addEventListener('fetch', (e) => {
   // Only the app itself is kept. Other pages, such as about/, load normally.
   const path = request.url.slice(self.registration.scope.length).split(/[?#]/)[0];
   if (path.startsWith('about/') || path === 'about') return;
+  if (path.startsWith('pictures/')) { e.respondWith(picture(request)); return; }
   const key = request.mode === 'navigate' ? './' : request;
   e.respondWith(caches.open(CACHE).then((c) => c.match(key, { ignoreSearch: true })).then((hit) => hit || fetch(request)));
 });

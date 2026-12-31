@@ -23,7 +23,7 @@ export function Library() {
       <div className="chips" role="group" aria-label="Body part">{GROUPS.map(([g]) => <ToggleButton key={g} label={g} data-group={g} isPressed={group === g} onPressedChange={(on) => setGroup(on ? g : '')} />)}</div>
       <p className="soft flush" role="status">{list.length} exercise{list.length === 1 ? '' : 's'}</p>
       <div className="cards">
-        {list.map((x) => <button className="lift" key={x.id} data-x={x.id} onClick={() => setOpen(x)}><Still x={x} /><b>{x.name}</b><span className="soft">{x.muscle}</span></button>)}
+        {list.map((x) => <button className="lift" key={x.id} data-x={x.id} onClick={() => setOpen(x)}><Still x={x} large /><b>{x.name}</b><span className="soft">{x.muscle}</span></button>)}
       </div>
       {open && (
         <Sheet label={open.name} onClose={() => setOpen(null)}>

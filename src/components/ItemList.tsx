@@ -9,7 +9,7 @@ import { about, exercise, irritates, irritatesText, itemsOf, range } from '../lo
 import { KINDS, LIMITS, MUSCLES, ownExercise } from '../logic/saved';
 import type { AppState, CustomItem, Exercise, Gear, Muscle, Profile } from '../types';
 import { editProfile, getApp, toast } from '../store';
-import { Big, Choice, NumberBox, Sheet, WeightBox } from './bits';
+import { Big, Choice, NumberBox, Sheet, UnitSwitch, WeightBox } from './bits';
 import { Still } from './Demo';
 
 export const newId = () => `own-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
@@ -87,7 +87,7 @@ function Line({ s, item, at, count, open, grip, onOpen, onChange, onMove, onRemo
   const { p } = s, x = exercise(p, item.x);
   if (!x) return null;
   const { unit } = p, hurts = irritates(p, x), max = x.hold ? LIMITS.seconds : LIMITS.reps, unitName = x.hold ? 's' : 'reps', kg = planned(item, history(s, x.id));
-  const hint = open ? target(s, '', { ...itemsOf(p, [item])[0], w: undefined }).w : null, weight = `${x.bodyweight ? 'Added weight' : 'Weight'}, ${unit}`;
+  const hint = open ? target(s, '', { ...itemsOf(p, [item])[0], w: undefined }).w : null, weight = x.bodyweight ? 'Added weight' : 'Weight';
   const box = (label: string, value: number, top: number, set: (v: number) => void) => <label className="mini"><span>{label}</span><NumberBox label={`${x.name}: ${label}`} value={value} onValue={(v) => { if (v) set(Math.min(top, Math.round(v))); }} /></label>;
   return (
     <li className="item">
@@ -107,10 +107,10 @@ function Line({ s, item, at, count, open, grip, onOpen, onChange, onMove, onRemo
             {box('Sets', item.n, LIMITS.sets, (n) => onChange({ n }))}
             {box(x.hold ? 'From, seconds' : 'Reps from', item.lo, max, (lo) => onChange({ lo }))}
             {box(x.hold ? 'To, seconds' : 'Reps to', item.hi, max, (hi) => onChange({ hi }))}
-            <label className="mini"><span>{weight}</span><WeightBox label={`${x.name}: ${weight}`} kg={kg} unit={unit} placeholder={hint ? show(hint, unit) : '–'} onKg={(w) => onChange(w == null ? { w: undefined, at: undefined } : { w: Math.min(LIMITS.kg, w), at: Date.now() })} /></label>
+            <label className="mini"><span>{weight}</span><WeightBox label={`${x.name}: ${weight}, ${unit}`} kg={kg} unit={unit} placeholder={hint ? show(hint, unit) : '–'} onKg={(w) => onChange(w == null ? { w: undefined, at: undefined } : { w: Math.min(LIMITS.kg, w), at: Date.now() })} /></label>
             {box('Rest, seconds', item.r, LIMITS.rest, (r) => onChange({ r }))}
           </div>
-          {kg == null && <p className="soft after">{hint ? 'Leave the weight empty and the app uses the one shown, from your last workout.' : 'Leave the weight empty to choose it when you get there.'}</p>}
+          <div className="unitline"><span className="soft">Weight in</span><UnitSwitch unit={unit} />{kg == null && <p className="soft">{hint ? 'Leave the weight empty and the app uses the one shown, from your last workout.' : 'Leave the weight empty to choose it when you get there.'}</p>}</div>
           <div className="itemacts">
             <Button label={`Move ${x.name} up`} isIconOnly icon={<Icon icon="arrowUp" size="md" />} data-up={x.id} isDisabled={!at} onClick={() => onMove(at - 1, `[data-up="${x.id}"]`)} />
             <Button label={`Move ${x.name} down`} isIconOnly icon={<Icon icon="arrowDown" size="md" />} data-down={x.id} isDisabled={at === count - 1} onClick={() => onMove(at + 1, `[data-down="${x.id}"]`)} />

@@ -14,6 +14,7 @@ import { Progress } from './screens/Progress';
 import { Setup } from './screens/Setup';
 import { Today } from './screens/Today';
 import { Workout } from './screens/Workout';
+import { useOfflinePictures } from './offline';
 import { go, useApp, useUi, type View } from './store';
 
 const Missing = () => <section className="wrap"><h1>No connection</h1><p>This screen is fetched the first time it opens. Connect once and it works without the internet after that.</p><Button label="Try again" onClick={() => location.reload()} /></section>;
@@ -35,6 +36,7 @@ export function App() {
   const focus = view === 'workout' || view === 'edit' || view === 'review' || (view === 'assess' && step != null);
   const tab = view === 'body' ? 'progress' : view === 'guide' ? 'library' : view === 'custom' ? 'week' : view;
   useReminders();
+  useOfflinePictures(p);
   const tint = view === 'custom' || view === 'review' || (view === 'assess' && step != null) ? 'push' : view === 'workout' && work ? workoutFor(s, work.key)?.tint ?? 'push' : tintOn(p, sel);
   useEffect(() => { document.body.className = `${tint}${focus ? ' focus' : ''}`; }, [tint, focus]);
   return (

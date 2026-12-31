@@ -15,7 +15,9 @@ function offline(): Plugin {
       const hash = createHash('sha256').update([...built].sort().join());
       for (const f of kept) hash.update(readFileSync(`public/${f}`));
       hash.update(readFileSync('src/sw.js')).update(readFileSync('index.html'));
-      const source = readFileSync('src/sw.js', 'utf8').replace("'__VERSION__'", `'${hash.digest('hex').slice(0, 12)}'`).replace("['__FILES__']", JSON.stringify(['./', ...built, ...kept], null, 2));
+      const pictures = createHash('sha256');
+      for (const f of readdirSync('pictures').sort()) pictures.update(readFileSync(`pictures/${f}`));
+      const source = readFileSync('src/sw.js', 'utf8').replace("'__VERSION__'", `'${hash.digest('hex').slice(0, 12)}'`).replace("['__FILES__']", JSON.stringify(['./', ...built, ...kept], null, 2)).replace('__PICTURES__', pictures.digest('hex').slice(0, 12));
       this.emitFile({ type: 'asset', fileName: 'sw.js', source });
     },
   };

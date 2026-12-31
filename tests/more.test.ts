@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { LIBRARY } from '../src/data/exercises';
 import { PART_IDS, splitFor, TEMPLATES } from '../src/data/workouts';
-import { MOVES } from '../src/demo/poses';
-import { drawMove } from '../src/demo/draw';
 import { change, smooth, weights } from '../src/logic/body';
 import { minutes, musclesOf, planFor, weeklySets, workoutOn } from '../src/logic/plan';
 import { calendar, dueReminder, googleLink } from '../src/logic/reminders';
@@ -88,16 +86,4 @@ describe('reminders', () => {
 test('the landing page names the right number of exercises', () => {
   const page = readFileSync('about/index.html', 'utf8'), all = String(Object.keys(LIBRARY).length);
   expect([/All (\d+) exercises/.exec(page)?.[1], /class="fig">(\d+)<\/div><p>Exercises/.exec(page)?.[1]]).toEqual([all, all]);
-});
-
-test('every exercise has a demonstration that stays on the stage', () => {
-  expect(Object.keys(MOVES).sort()).toEqual(Object.keys(LIBRARY).sort());
-  for (const id of Object.keys(MOVES)) for (const t of [0, 0.25, 0.5, 0.75, 1]) {
-    const svg = drawMove(id, t);
-    expect(svg, id).not.toMatch(/NaN|undefined|Infinity/);
-    for (const [, points] of svg.matchAll(/class="near[^"]*" stroke-width="[\d.]+" points="([^"]+)"/g)) for (const p of points.split(' ')) {
-      const [x, y] = p.split(',').map(Number);
-      expect(x > 0 && x < 240 && y > -14 && y < 192, `${id} at ${t}: ${p}`).toBe(true);
-    }
-  }
 });

@@ -1,6 +1,5 @@
-// The landing page. It shares the plan rules, the exercise figures and the 3D barbell with the app.
+// The landing page. It shares the plan rules and the 3D barbell with the app.
 import { DAY_NAMES, splitFor, TEMPLATES } from '../data/workouts';
-import { bestFrame, drawMove, frameOf, repAt } from '../demo/draw';
 import { barbell, type BarbellOptions } from '../gl/barbell';
 import type { Style } from '../types';
 
@@ -39,22 +38,6 @@ function reveal() {
     e.style.setProperty('--i', String([...e.parentElement!.children].filter((x) => x.tagName === e.tagName).indexOf(e) % 4));
     watch.observe(e);
   }
-}
-
-/* Three of the app's demonstrations, each at a different point in its rep. */
-function demos() {
-  const figures = $$('[data-m]'), button = $('#hold');
-  let on = !still, seen = false, frame = 0, last = 0, drawn = 0, clock = 0;
-  for (const f of figures) { f.setAttribute('viewBox', frameOf(f.dataset.m!)); f.innerHTML = drawMove(f.dataset.m!, bestFrame(f.dataset.m!)); }
-  const step = (now: number) => {
-    if (last) clock += Math.min(60, now - last);
-    last = now;
-    if (now - drawn > 30) { drawn = now; figures.forEach((f, i) => { f.innerHTML = drawMove(f.dataset.m!, repAt(clock + i * 1200)); }); }
-    frame = on && seen ? requestAnimationFrame(step) : 0;
-  };
-  const run = () => { last = 0; if (on && seen && !frame) frame = requestAnimationFrame(step); button.textContent = on ? 'Pause' : 'Play'; };
-  button.onclick = () => { on = !on; run(); };
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }).observe($('.demos'));
 }
 
 /* The day picker uses the app's own rules, so it always shows the week a visitor would really get. */
@@ -116,6 +99,5 @@ function loader() {
 days();
 weight();
 loader();
-demos();
 reveal();
 hero();

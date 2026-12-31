@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { ToggleButton } from '@astryxdesign/core/ToggleButton';
-import { Big, NumberBox, Tabs } from '../components/bits';
+import { Big, NumberBox, Tabs, UnitSwitch } from '../components/bits';
 import { LineChart } from '../components/Chart';
 import { CountUp } from '../components/CountUp';
 import { change, entries, inUnit, lengthUnit, showLength, SITES, sizes, smooth, toCm, weights, type Point } from '../logic/body';
@@ -34,7 +34,7 @@ function LogForm({ s }: { s: AppState }) {
     <form className="card" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <h2>Log your body</h2>
       <label className="field"><span>Date</span><input id="bday" type="date" max={now} value={day} onChange={(e) => { if (e.target.value && e.target.value <= now) { setDay(e.target.value); setTyped({}); setWrong(''); } }} /></label>
-      <label className="field gap"><span>Weight, {unit}</span><NumberBox id="bw-w" className="hero-num" label={`Weight, ${unit}`} placeholder="0" value={value('w')} onValue={set('w')} /></label>
+      <div className="field gap"><div className="named"><label htmlFor="bw-w">Weight</label><UnitSwitch unit={unit} /></div><NumberBox id="bw-w" className="hero-num" label={`Weight, ${unit}`} placeholder="0" value={value('w')} onValue={set('w')} /></div>
       <details className="sizes"><summary>Measurements</summary>
         {SITES.map(([k, name, how]) => <label className="size" key={k}><span><b>{name}</b><span className="soft">{how}</span></span><NumberBox id={`bm-${k}`} label={`${name}, ${lengthUnit(unit)}`} placeholder={lengthUnit(unit)} value={value(k)} onValue={set(k)} /></label>)}
       </details>
