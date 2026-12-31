@@ -19,5 +19,5 @@ npm run build    # checks types and writes the finished app to dist/
 Data from the first version of the app is brought up to date in `src/logic/saved.ts` when the app opens.
 The fonts are Barlow and Barlow Condensed, under the SIL Open Font License in `public/fonts/OFL.txt`.
 
-To host it on Cloudflare, connect this repository to a Worker named `gym`, with `npm run build` as the build command
-and `npx wrangler deploy` as the deploy command.
+To host it on Cloudflare, connect this repository to a Worker named `gym` with `npx wrangler deploy` as the deploy command.
+It builds the app first.
