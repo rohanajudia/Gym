@@ -1,8 +1,8 @@
 THE MUSCLE FIGURE
 
 This note is about the anatomical figure in the app: the 3D model (muscles.glb), its
-pictures (plain.webp, lit.webp, thumb.webp) and the outlines of its muscles
-(outlines.json). It does not cover the rest of the app.
+pictures (plain.webp, lit.webp, thumb.webp, and body.webp on the landing page) and the
+outlines of its muscles (outlines.json). It does not cover the rest of the app.
 
 Source and credit
 

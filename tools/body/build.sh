@@ -22,4 +22,4 @@ node $HERE/pack.mjs $WORK $APP/muscles.glb
 $PY $HERE/flat.py $HERE $WORK
 cp $WORK/flat.json $APP/outlines.json
 node $HERE/pictures.mjs $WORK
-$PY $HERE/pictures.py $WORK $APP
+$PY $HERE/pictures.py $WORK $APP $HERE/../../public/about/img

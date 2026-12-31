@@ -31,7 +31,7 @@ function hero() {
 
 /* Pieces of a section arrive one after another. Without scripts they are simply there. */
 function reveal() {
-  const list = $$('.sec h2:not(.also *),.sec .lede:not(.also *),.week,.pickdays>:last-child,.trio>div,.demos figure,.weeks>div,.rules>div,.inst>.glass,.faq>.glass,.stage,.also>div');
+  const list = $$('.sec h2:not(.also *),.sec .lede:not(.also *),.week,.pickdays>:last-child,.pickany>img,.trio>div,.demos figure,.weeks>div,.rules>div,.inst>.glass,.faq>.glass,.stage,.also>div');
   const watch = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { e.target.classList.add('in-view'); watch.unobserve(e.target); } }, { rootMargin: '0px 0px -8% 0px' });
   document.documentElement.classList.add('js');
   for (const e of list) {

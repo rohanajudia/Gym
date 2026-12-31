@@ -4,7 +4,7 @@
   import { readModel } from '/src/gl/model.ts';
   import { mannequin } from '/src/gl/mannequin.ts';
   import file from '/src/body/muscles.glb?url';
-  // The app never draws the figure without a graphics chip, because that is slow. For four still pictures it is fine.
+  // The app never draws the figure without a graphics chip, because that is slow. For a few still pictures it is fine.
   const open = HTMLCanvasElement.prototype.getContext, named = WebGL2RenderingContext.prototype.getParameter;
   HTMLCanvasElement.prototype.getContext = function (kind, options) { return open.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false }); };
   WebGL2RenderingContext.prototype.getParameter = function (name) { return name === 0x1f01 || name === 0x9246 ? 'graphics chip' : named.call(this, name); };
@@ -12,7 +12,8 @@
   const m = mannequin(document.querySelector('canvas'), model, { plain: ['body', 'neck'], still: true, onPick: nothing, onHover: nothing, onView: nothing, onLost: nothing });
   // The same camera as flat.py: half the picture is 0.545 times the height of the figure.
   const H = model.height, near = Math.max(H * 0.53, 0.74 / 2 / (innerWidth / innerHeight));
-  m.place({ yaw: q.get('side') === 'back' ? Math.PI : 0, pitch: 0, zoom: near / (H * 0.545), x: 0, y: H / 2 });
-  if (q.has('lit')) m.light(model.parts.map((p) => p.id).filter((id) => id !== 'body' && id !== 'neck'), [], null);
+  m.place({ yaw: (Number(q.get('yaw')) * Math.PI) / 180, pitch: 0, zoom: near / (H * 0.545), x: 0, y: H / 2 });
+  const lit = q.get('lit').split(',');
+  m.light(model.parts.map((p) => p.id).filter((id) => id !== 'body' && id !== 'neck' && (lit.includes(id) || lit[0] === 'all')), [], null);
   setTimeout(() => { document.title = 'ready'; }, 400);
 </script>

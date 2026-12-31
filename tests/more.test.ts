@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { LIBRARY } from '../src/data/exercises';
 import { PART_IDS, splitFor, TEMPLATES } from '../src/data/workouts';
@@ -82,6 +83,11 @@ describe('reminders', () => {
     expect(q.get('dates')).toMatch(/^20261230T073000\/20261230T0[89]\d{4}$/);
     expect(q.get('details')).toMatch(/^Monday: Full A.*\nWednesday: .*\nFriday: .*\n\nhttps:\/\/example\.com\/gym\/$/);
   });
+});
+
+test('the landing page names the right number of exercises', () => {
+  const page = readFileSync('about/index.html', 'utf8'), all = String(Object.keys(LIBRARY).length);
+  expect([/All (\d+) exercises/.exec(page)?.[1], /class="fig">(\d+)<\/div><p>Exercises/.exec(page)?.[1]]).toEqual([all, all]);
 });
 
 test('every exercise has a demonstration that stays on the stage', () => {
