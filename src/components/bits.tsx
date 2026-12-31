@@ -99,6 +99,6 @@ export function WeightBox({ kg, unit, onKg, ...rest }: { kg: number | null; unit
 export const NeedsDoctor = () => (
   <div className="notice">
     <p><b>See a doctor before you start.</b> One of your health answers needs medical clearance before hard training. Your plan stays hidden until then.</p>
-    <button className="go" data-a="clear" onClick={() => editProfile((p) => { p.a.cleared = true; })}>A doctor has cleared me to lift</button>
+    <button data-a="clear" onClick={() => editProfile((p) => { p.a.cleared = true; })}>A doctor has cleared me to lift</button>
   </div>
 );

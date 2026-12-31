@@ -30,7 +30,7 @@ export function Library() {
           <p className="soft">{about(open)}</p>
           {hurts.length > 0 && <p className="tip">{irritatesText(hurts)}.</p>}
           <HowTo x={open} />
-          <button className="go big gap" data-a="close" onClick={() => setOpen(null)}>Close</button>
+          <button className="big gap" data-a="close" onClick={() => setOpen(null)}>Close</button>
         </Sheet>
       )}
     </div>

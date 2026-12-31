@@ -146,19 +146,19 @@ function You({ p }: { p: Profile }) {
   return (
     <section className="wrap stack">
       <h1>{levelOf(p).intermediate ? 'Intermediate' : 'Beginner'} lifter</h1>
+      {isBlocked(p) ? <NeedsDoctor /> : <ReminderCard />}
       <div className="duo">
-        <div className="card list">
-          {QUESTIONS.map((q, i) => (
-            <button className="row" key={q.k} data-edit={i} onClick={() => edit(i)}><span><span className="soft">{q.q}</span><b>{answerText(p, q)}</b></span><span className="soft">Edit</span></button>
-          ))}
-          <button className="row" data-edit={LAST} onClick={() => edit(LAST)}><span><span className="soft">Units and body weight</span><b>{p.bw ? `${show(p.bw, p.unit)} ${p.unit}` : `${p.unit}, weight not set`}</b></span><span className="soft">Edit</span></button>
+        <div className="card">
+          <h2>Your answers</h2>
+          <div className="answers">
+            {QUESTIONS.map((q, i) => <button className="row" key={q.k} data-edit={i} onClick={() => edit(i)}><span>{q.n}</span><b>{answerText(p, q)}</b></button>)}
+            <button className="row" data-edit={LAST} onClick={() => edit(LAST)}><span>Units and body weight</span><b>{p.bw ? `${show(p.bw, p.unit)} ${p.unit}` : `${p.unit}, weight not set`}</b></button>
+          </div>
         </div>
         <div className="stack">
-          {isBlocked(p) && <NeedsDoctor />}
           <div className="card"><h2>What this changes</h2><Points list={planNotes(p)} /></div>
-          <ReminderCard />
-          <BackupCard />
           <div className="card"><h2>How you scored</h2><Scores p={p} /></div>
+          <BackupCard />
         </div>
       </div>
     </section>

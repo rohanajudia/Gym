@@ -129,10 +129,10 @@ const SHARED = ['Presses also work triceps, and rows and pulldowns also work bic
 
 const ONCE = 'Each body part gets one hard day a week. Growth is similar to training it twice when the weekly sets match.';
 const PARTS: Record<number, Split> = {
-  3: { name: 'Body parts', ids: ['partChestTri', 'partBackBi', 'partLegsShoulders'], notes: [ONCE, 'Pairs that work together share a day, such as chest and triceps.', ...SHARED] },
-  4: { name: 'Body parts', ids: ['partChestTri', 'partBackBi', 'partLegs', 'partShoulders'], notes: [ONCE, 'Leg day sits between back and shoulders, so your upper body gets a break.', ...SHARED] },
-  5: { name: 'Body parts', ids: ['partChest', 'partBack', 'partLegs', 'partShoulders', 'partArms'], notes: [ONCE, 'Leg day sits between back and shoulders, so your upper body gets a break.', ...SHARED] },
-  6: { name: 'Body parts', ids: ['partChest', 'partBack', 'legsA', 'partShoulders', 'partArms', 'legsB'], notes: ['Each upper-body part gets one hard day a week, and legs get two.', 'The first leg day leads with quads, and the second with hamstrings and glutes.', ...SHARED] },
+  3: { name: 'Two body parts a day', ids: ['partChestTri', 'partBackBi', 'partLegsShoulders'], notes: [ONCE, 'Pairs that work together share a day, such as chest and triceps.', ...SHARED] },
+  4: { name: 'One or two body parts a day', ids: ['partChestTri', 'partBackBi', 'partLegs', 'partShoulders'], notes: [ONCE, 'Leg day sits between back and shoulders, so your upper body gets a break.', ...SHARED] },
+  5: { name: 'One body part a day', ids: ['partChest', 'partBack', 'partLegs', 'partShoulders', 'partArms'], notes: [ONCE, 'Leg day sits between back and shoulders, so your upper body gets a break.', ...SHARED] },
+  6: { name: 'One body part a day', ids: ['partChest', 'partBack', 'legsA', 'partShoulders', 'partArms', 'legsB'], notes: ['Each upper-body part gets one hard day a week, and legs get two.', 'The first leg day leads with quads, and the second with hamstrings and glutes.', ...SHARED] },
 };
 /** Body-part days a person can put on any day themselves. */
 export const PART_IDS = LIST.map((t) => t.id).filter((id) => id.startsWith('part'));

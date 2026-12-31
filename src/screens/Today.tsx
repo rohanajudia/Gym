@@ -57,7 +57,7 @@ function Details({ s, day, q, onClose }: { s: AppState; day: number; q: number; 
       <HowTo x={e.x} />
       <h2>Alternatives</h2>
       <Alternatives p={s.p} item={e} workoutId={w.id} all={items} />
-      <button className="go big" data-a="close" style={{ marginTop: 16 }} onClick={onClose}>Close</button>
+      <button className="big" data-a="close" style={{ marginTop: 16 }} onClick={onClose}>Close</button>
     </Sheet>
   );
 }
@@ -94,7 +94,7 @@ export function Today() {
   return (
     <div className="wrap stack">
       {!isSetUp(p) && (
-        <div className="notice"><p><b>This is a beginner preview.</b> Answer a few questions to get your own plan.</p><button className="go" data-a="setup" onClick={resumeSetup}>Finish setup</button></div>
+        <div className="notice"><p><b>This is a beginner preview.</b> Answer a few questions to get your own plan.</p><button data-a="setup" onClick={resumeSetup}>Finish setup</button></div>
       )}
       <WeekBar s={s} sel={sel} />
       <section className="hero" {...swipe}>

@@ -82,15 +82,22 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const unit = (a: V3): V3 => { const d = Math.hypot(...a); return [a[0] / d, a[1] / d, a[2] / d]; };
 const ease = (x: number) => 1 - (1 - x) ** 4;
 
-/** Returns null when the browser has no WebGL, and the page then keeps its plain background. */
+/** Some browsers still offer 3D without a graphics chip, and drawing it on the processor would freeze the page. */
+function drawnBySoftware(gl: WebGLRenderingContext): boolean {
+  let name = String(gl.getParameter(gl.RENDERER));
+  if (/^webkit webgl$/i.test(name)) { const info = gl.getExtension('WEBGL_debug_renderer_info'); if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)); }
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
+/** Returns null when the device has no graphics chip to draw with, and the page then keeps its plain background. */
 export function barbell(canvas: HTMLCanvasElement, start: Partial<BarbellOptions>): Barbell | null {
-  const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true });
-  if (!gl) return null;
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true });
+  if (!gl || drawnBySoftware(gl)) return null;
   const want: BarbellOptions = { plates: 4, lit: 1, yaw: 0.8, pitch: 0.16, distance: 7, x: 0, y: 0, look: 1.7, still: false, ...start };
   const now = { yaw: want.yaw - (want.still ? 0 : 0.5), pitch: want.pitch, distance: want.distance, x: want.x, y: want.y, look: want.look, turn: 0 };
   const shader = (type: number, source: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, source); gl.compileShader(s); return s; };
   const program = gl.createProgram()!;
-  let live = true, seen = true, frame = 0, last = 0, u: Record<string, WebGLUniformLocation | null> = {}, meshes: Record<string, { buffer: WebGLBuffer; count: number }> = {};
+  let live = true, seen = true, frame = 0, last = 0, slow = 0, budget = 3.4e6, going = false, u: Record<string, WebGLUniformLocation | null> = {}, meshes: Record<string, { buffer: WebGLBuffer; count: number }> = {};
 
   function build() {
     gl!.attachShader(program, shader(gl!.VERTEX_SHADER, VERTEX));
@@ -128,8 +135,11 @@ export function barbell(canvas: HTMLCanvasElement, start: Partial<BarbellOptions
   function draw(time: number) {
     frame = 0;
     if (!live || !seen) return;
-    const dt = Math.min(0.05, (time - last) / 1000 || 0.016);
+    const gap = last ? time - last : 16, dt = Math.min(0.05, gap / 1000);
     last = time;
+    // On a slow graphics chip, draw fewer pixels. If that isn't enough, stop moving.
+    slow = gap > 45 ? slow + (gap > 150 ? 3 : 1) : Math.max(0, slow - 1);
+    if (slow > 8) { slow = 0; budget /= 2.5; if (budget < 5e5) want.still = true; }
     let moving = false;
     const pull = want.still ? 1 : 1 - Math.exp(-dt * 5);
     for (const k of ['yaw', 'pitch', 'distance', 'x', 'y', 'look'] as const) { const d = want[k] - now[k]; if (Math.abs(d) > 0.0005) { now[k] += d * pull; moving = true; } else now[k] = want[k]; }
@@ -138,7 +148,7 @@ export function barbell(canvas: HTMLCanvasElement, start: Partial<BarbellOptions
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     // Drawn at up to twice the size for clean edges, with a limit so large screens stay smooth.
-    const dpr = Math.max(1, Math.min(2, Math.sqrt(3.4e6 / (w * h))));
+    const dpr = Math.max(budget < 3e6 ? 0.6 : 1, Math.min(2, Math.sqrt(budget / (w * h))));
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     gl!.viewport(0, 0, canvas.width, canvas.height);
     gl!.clearColor(0, 0, 0, 0);
@@ -177,9 +187,10 @@ export function barbell(canvas: HTMLCanvasElement, start: Partial<BarbellOptions
       });
       part('collar', side * (end + 0.08), side, [0.8, 0.81, 0.84], 1, 0.2);
     }
+    going = moving;
     if (moving) ask();
   }
-  const ask = () => { if (!frame && live && seen) frame = requestAnimationFrame(draw); };
+  const ask = () => { if (!frame && live && seen) { if (!going) last = 0; frame = requestAnimationFrame(draw); } };
 
   const size = new ResizeObserver(ask), watch = new IntersectionObserver(([e]) => { seen = e.isIntersecting; last = 0; ask(); });
   size.observe(canvas);

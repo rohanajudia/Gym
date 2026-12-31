@@ -74,7 +74,7 @@ img{display:block;max-width:100%;height:auto}a{color:inherit}button{font:inherit
 /* weight and reminders */
 .also{align-items:start}.also>div{grid-column:span 5}.also>:first-child{grid-column:span 7}.also h2{font:italic 800 var(--t6) var(--head)}
 .panel{height:360px;margin-bottom:var(--s4);padding:var(--s4);display:flex;flex-direction:column}.panel .n{min-width:0;text-align:left;font:italic 800 var(--t7) var(--head)}.panel .n small{font:italic 800 var(--t4) var(--head)}
-#trend{display:block;width:100%;margin-top:auto;overflow:visible}#trend circle{fill:#8a8a92}#trend polyline{fill:none;stroke:#ff5c55;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;transition:stroke-dashoffset 1.6s var(--ease) .3s}.js .rise:not(.in-view) .draw{stroke-dashoffset:1}
+#trend{display:block;width:100%;margin-top:auto;overflow:visible}#trend circle{fill:#8a8a92}#trend polyline{fill:none;stroke:var(--red);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;transition:stroke-dashoffset 1.6s var(--ease) .3s}.js .rise:not(.in-view) .draw{stroke-dashoffset:1}
 #events{list-style:none;margin-top:0;gap:var(--s1)}#events li{display:flex;align-items:center;justify-content:space-between;gap:var(--s1);flex:0 1 48px;padding-inline:var(--s2);border-left:4px solid var(--red);border-radius:4px;background:#ffffff0f}#events span{color:var(--soft);font:400 var(--t1) var(--body)}#events b{font-weight:600}
 /* pieces arrive as they are scrolled to, one after another. Without scripts they are simply there. */
 .js .rise{opacity:0;transform:translateY(40px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:calc(var(--i,0)*90ms)}.js .rise.in-view{opacity:1;transform:none}

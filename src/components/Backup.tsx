@@ -33,7 +33,7 @@ export function BackupCard() {
     <div className="card">
       <h2>Backup</h2>
       <p>Your workouts are saved only on this phone. Save a backup file now and then, or before you change phones.</p>
-      <div className="acts"><button className="go" data-a="backup" onClick={saveBackup}>Save a backup</button><button data-a="restore" onClick={() => input.current?.click()}>Restore</button></div>
+      <div className="acts"><button data-a="backup" onClick={saveBackup}>Save a backup</button><button data-a="restore" onClick={() => input.current?.click()}>Restore</button></div>
       <input ref={input} id="restore" type="file" accept=".json,application/json" hidden onChange={(e) => { void open(e.target.files?.[0]); e.target.value = ''; }} />
       {found && (
         <Sheet label="Restore a backup" onClose={() => setFound(null)}>

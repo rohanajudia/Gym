@@ -14,6 +14,8 @@ class Safety extends Component<{ children: ReactNode }, { broken: boolean }> {
   }
 }
 
+// Listening starts before the first screen is drawn, so an early change of address isn't missed.
+addEventListener('hashchange', route);
 route();
 createRoot(document.getElementById('root')!).render(<StrictMode><Safety><App /></Safety></StrictMode>);
 

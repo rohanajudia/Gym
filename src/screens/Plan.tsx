@@ -4,7 +4,7 @@ import { DayPicker } from '../components/DayPicker';
 import { GOALS } from '../data/questions';
 import { DAY_NAMES, PART_IDS, splitFor, TEMPLATES } from '../data/workouts';
 import { iso, monday } from '../logic/dates';
-import { dose, isBlocked, minutes, planFor, planText, repsLeft, titleOf, weeklySets, weekNo, workoutIdOn, workoutOn } from '../logic/plan';
+import { dose, isBlocked, isSetUp, minutes, planFor, planText, repsLeft, titleOf, weeklySets, weekNo, workoutIdOn, workoutOn } from '../logic/plan';
 import type { Goal, Profile, Style } from '../types';
 import { editProfile, go, setUi, toast, useApp } from '../store';
 import { newWorkout, openEditor } from './Editor';
@@ -18,7 +18,7 @@ function Settings({ p }: { p: Profile }) {
   const times: [string, string][] = [['30', '30'], ['45', '45'], ['60', '60'], ['75', '75'], ['90', '90']];
   return (
     <div className="card settings">
-      <h2>Training days</h2>
+      <div className="between"><h2>Training days</h2>{isSetUp(p) && <button className="link" data-a="reminders" onClick={() => go('assess')}>Set reminders</button>}</div>
       <DayPicker days={p.days} onChange={(days) => editProfile((d) => { d.days = days; for (const k of Object.keys(d.put)) if (!days.includes(Number(k))) delete d.put[k]; })} />
       <p className="soft">{p.days.length} days: {changed ? 'your own mix of workouts' : split.name.toLowerCase()}.{changed && <button className="link" data-a="auto" onClick={() => { const { put } = p; editProfile((d) => { d.put = {}; }); toast('Suggested week restored', { label: 'Undo', run: () => editProfile((d) => { d.put = put; }) }); }}>Use the suggested week</button>}</p>
       <p className="label">Schedule</p>

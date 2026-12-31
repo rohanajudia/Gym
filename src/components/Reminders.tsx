@@ -64,15 +64,19 @@ export function ReminderCard() {
   return (
     <div className="card" id="reminders">
       <h2>Reminders</h2>
-      <label className="field"><span>Workout time</span><input id="rtime" type="time" value={remind.time} onChange={(e) => { const { value } = e.target; if (value) editProfile((d) => { d.remind.time = value; }); }} /></label>
-      <p className="hint">Add your training days to your calendar. It alerts you before each workout, even when this app is closed.</p>
-      <div className="acts">{APPLE ? [file, google] : [google, file]}</div>
-      <p className="soft after">If your days or time change, delete the old events and add them again.</p>
-      <div className="switches">
-        <Switch name="on" title="Workout notifications" on={ok && remind.on} onFlip={() => void flip('on')}>{`${AHEAD} minutes before, if the app is open`}</Switch>
-        {!APPLE_PHONE && <Switch name="rest" title="Rest is over" on={ok && remind.rest} onFlip={() => void flip('rest')}>When you’re in another app between sets. It can be late if the screen is off.</Switch>}
+      <div className="split">
+        <div>
+          <label className="field"><span>Workout time</span><input id="rtime" type="time" value={remind.time} onChange={(e) => { const { value } = e.target; if (value) editProfile((d) => { d.remind.time = value; }); }} /></label>
+          <p className="hint">Add your training days to your calendar. It alerts you before each workout, even when this app is closed.</p>
+          <div className="acts">{APPLE ? [file, google] : [google, file]}</div>
+          <p className="soft after">If your days or time change, delete the old events and add them again.</p>
+        </div>
+        <div className="switches">
+          <Switch name="on" title="Workout notifications" on={ok && remind.on} onFlip={() => void flip('on')}>{`${AHEAD} minutes before, if the app is open`}</Switch>
+          {!APPLE_PHONE && <Switch name="rest" title="Rest is over" on={ok && remind.rest} onFlip={() => void flip('rest')}>When you’re in another app between sets. It can be late if the screen is off.</Switch>}
+          {APPLE_PHONE && <p className="soft after">iPhones pause web apps in the background, so the rest timer only sounds while this app is on screen.</p>}
+        </div>
       </div>
-      {APPLE_PHONE && <p className="soft after">iPhones pause web apps in the background, so the rest timer only sounds while this app is on screen.</p>}
     </div>
   );
 }

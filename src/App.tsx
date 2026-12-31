@@ -12,7 +12,7 @@ import { Progress } from './screens/Progress';
 import { Setup } from './screens/Setup';
 import { Today } from './screens/Today';
 import { Workout } from './screens/Workout';
-import { go, route, useApp, useUi, type View } from './store';
+import { go, useApp, useUi, type View } from './store';
 
 const SCREENS: Record<View, FC> = { assess: Setup, train: Today, week: Plan, progress: Progress, body: BodyLog, library: Library, guide: Guide, workout: Workout, edit: Editor };
 const NAV: [View, string, string][] = [
@@ -29,10 +29,6 @@ export function App() {
   const tab = view === 'body' ? 'progress' : view === 'guide' ? 'library' : view;
   useReminders();
   const tint = view === 'assess' && step != null ? 'push' : tintOn(p, view === 'workout' && work ? work.day : sel);
-  useEffect(() => {
-    addEventListener('hashchange', route);
-    return () => removeEventListener('hashchange', route);
-  }, []);
   useEffect(() => { document.body.className = `${tint}${focus ? ' focus' : ''}`; }, [tint, focus]);
   return (
     <>

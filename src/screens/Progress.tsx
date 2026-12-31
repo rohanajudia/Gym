@@ -59,7 +59,7 @@ export function Progress() {
       <Lifted s={s} />
       <div className="nums">
         <div className="card"><span className="num">{new Set(week.map((t) => t.day)).size}/{p.days.length}</span>workouts this week</div>
-        <div className="card"><span className="num">{week.reduce((n, t) => n + countSets(t), 0)}</span>sets this week</div>
+        <div className="card"><span className="num">{week.reduce((n, t) => n + countSets(t), 0)}</span>set{week.reduce((n, t) => n + countSets(t), 0) === 1 ? '' : 's'} this week</div>
         <div className="card"><span className="num">{sessions.length}</span>workouts in total</div>
       </div>
       {stalled.length > 0 && <div className="notice"><p><b>Stalled for three sessions: {stalled.map((i) => knownExercise(s, i)!.name.toLowerCase()).join(', ')}.</b> Check sleep and food first. Then cut the weight 10% and rebuild, or swap the lift for 6–8 weeks.</p></div>}
@@ -75,7 +75,7 @@ export function Progress() {
       <div className="card list">
         {sessions.slice(0, 60).map((t) => (
           <details className="past" key={t.id} data-h={t.id}>
-            <summary><span>{sessionName(t)}<br /><span className="soft">{shortDate(t.d)}, {countSets(t)} sets</span></span></summary>
+            <summary><span>{sessionName(t)}<br /><span className="soft">{shortDate(t.d)}, {countSets(t)} set{countSets(t) === 1 ? '' : 's'}</span></span></summary>
             {Object.keys(t.sets).filter((k) => doneSets(t, k).length).map((k) => <div key={k} style={{ marginBottom: 8 }}><b>{knownExercise(s, k)?.name}</b><br /><span className="soft">{doneSets(t, k).map((r) => `${r.w ? `${show(r.w, p.unit)} × ` : ''}${r.r}`).join(', ')}</span></div>)}
             <button data-del={t.id} style={{ margin: '8px 0 16px' }} onClick={() => deleteSession(t)}>Delete workout</button>
           </details>

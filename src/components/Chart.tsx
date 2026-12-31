@@ -21,8 +21,8 @@ export function LineChart({ id, points, line, label, dated }: { id?: string; poi
         <>
           {[0, 0.5, 1].map((f) => { const v = a + (b - a) * f; return <g key={f}><line x1="46" x2={width} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x="0" y={y(v) + 5}>{b - a < 4 ? v.toFixed(1) : Math.round(v)}</text></g>; })}
           {line && points.map((p, i) => <circle key={i} className="faint" cx={x(i)} cy={y(p.v)} r="4"><title>{`${shortDate(p.d)}: ${text(p.v)}`}</title></circle>)}
-          <polyline className="draw" pathLength="1" fill="none" stroke="var(--hot)" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" points={main.map((p, i) => `${x(i)},${y(p.v)}`).join(' ')} />
-          {!line && points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.v)} r="5" fill="var(--hot)"><title>{`${shortDate(p.d)}: ${text(p.v)}`}</title></circle>)}
+          <polyline className="draw" pathLength="1" fill="none" stroke="var(--d)" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" points={main.map((p, i) => `${x(i)},${y(p.v)}`).join(' ')} />
+          {!line && points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.v)} r="5" fill="var(--d)"><title>{`${shortDate(p.d)}: ${text(p.v)}`}</title></circle>)}
           {/* Below a falling line and above a rising one, so the number never sits on it. */}
           {!line && <text x={x(z)} y={y(main[z].v) + (z && main[z - 1].v > main[z].v ? 26 : -13)} textAnchor={z ? 'end' : 'middle'} className="latest">{text(main[z].v)}</text>}
           <text x="46" y={H - 4}>{shortDate(points[0].d)}</text>

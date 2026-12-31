@@ -1,6 +1,6 @@
 import type { AppState, BodyEntry, Site, Unit } from '../types';
 import { fromIso } from './dates';
-import { show, toKg } from './log';
+import { show } from './log';
 
 export const SITES: [id: Site, name: string, how: string][] = [
   ['waist', 'Waist', 'Level with your navel, after breathing out'],
@@ -34,4 +34,3 @@ export function change(points: Point[], window = 28): { by: number; days: number
   const span = days(from.d, last.d);
   return span < 7 ? null : { by: last.v - from.v, days: span };
 }
-export const isWeight = (v: number | null, unit: Unit) => v == null || (v >= 20 && v <= 400 && Number.isFinite(toKg(String(v), unit)));
