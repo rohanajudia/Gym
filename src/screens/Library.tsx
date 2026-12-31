@@ -25,6 +25,7 @@ export function Library() {
       <div className="cards">
         {list.map((x) => <button className="lift" key={x.id} data-x={x.id} onClick={() => setOpen(x)}><Still x={x} large /><b>{x.name}</b><span className="soft">{x.muscle}</span></button>)}
       </div>
+      <p className="soft credit"><a href="https://repdb.co" target="_blank" rel="nofollow noreferrer">Exercise data by RepDB (repdb.co)</a>. <a href="licenses/exercise-pictures.txt" target="_blank" rel="noreferrer">Changes and terms of the pictures</a>.</p>
       {open && (
         <Sheet label={open.name} onClose={() => setOpen(null)}>
           {(close) => (

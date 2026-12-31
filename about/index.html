@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gym coach</title>
-<meta name="claude:search" content="A landing page for a gym workout app. A 3D barbell loads its plates and turns as the page scrolls. Visitors tap their training days to see the week rearrange, see an anatomical muscle figure, watch jointed figures demonstrate lifts, and try a plate calculator. Dark, one red accent, large condensed italic type. Also: fitness app product page, marketing site.">
+<meta name="claude:search" content="A landing page for a gym workout app. A 3D barbell loads its plates and turns as the page scrolls. Visitors tap their training days to see the week rearrange, see an anatomical muscle figure and the exercise library, and try a plate calculator in kilos or pounds. Dark, one red accent, large condensed italic type. Also: fitness app product page, marketing site.">
 <meta name="description" content="A lifting plan built around the days you have, your level and your gym, with coaching through every set. Free, and works offline.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a0a0c">
@@ -69,9 +69,8 @@ img{display:block;max-width:100%;height:auto}a{color:inherit}button{font:inherit
 #picks button{height:64px;padding:0}#style{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1);margin-top:var(--s1)}#style button{height:48px}
 #split{margin-top:var(--s3);font-weight:600}#result li{display:flex;align-items:center;gap:var(--s2);height:48px;padding:0;animation:rise .4s var(--ease) backwards;animation-delay:calc(var(--i)*40ms)}#result li::before{content:none}#result span{flex:0 0 112px;color:var(--soft)}#result b{font:italic 800 var(--t4) var(--head)}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
-/* demonstrations */
-.demos{margin-top:var(--s6)}.demos figure{margin:0;grid-column:span 4;padding:var(--s3)}.demos figcaption b{display:block;color:var(--ink);font:italic 800 var(--t5) var(--head)}.demos figcaption{color:var(--soft)}#hold{min-height:48px;padding:0 var(--s3);margin-top:var(--s3)}
-.mover{display:block;width:100%;stroke-linecap:round;stroke-linejoin:round}.mover polyline{fill:none!important}.mover .cut{stroke:#17171b}.mover .near{stroke:#dedcd6}.mover .near:is(.solid,.joint){fill:#dedcd6}.mover .far{stroke:#6f6f76}.mover .far.joint{fill:#6f6f76}.mover .lit{stroke:var(--red)}.mover .lit.full{fill:var(--red);stroke:none}.mover .floor{stroke:#ffffff24}.mover .pad{fill:#44444d}.mover polyline.pad{stroke:#44444d}.mover .iron{stroke:#34343b;fill:#34343b}.mover .steel{stroke:#a9adb2}.mover circle.steel{fill:#a9adb2;stroke:none}.mover .rope{stroke:#8b8b92}.mover .plate{stroke:#6a6a74}.mover circle.plate{fill:#5a5a64b8;stroke:#8a8a94;stroke-width:2}
+/* the exercise library, with one exercise open in front of it */
+.shelf{margin-top:var(--s6)}.shelf>*{grid-row:1}.shelf>img{grid-column:1/span 10;width:100%;border-radius:24px;-webkit-mask-image:linear-gradient(#000 60%,#0000);mask-image:linear-gradient(#000 60%,#0000)}.shelf .phone{grid-column:9/-1;position:relative;width:min(100%,336px)}
 /* weight and reminders */
 .also{align-items:start}.also>div{grid-column:span 5}.also>:first-child{grid-column:span 7}.also h2{font:italic 800 var(--t6) var(--head)}
 .panel{height:360px;margin-bottom:var(--s4);padding:var(--s4);display:flex;flex-direction:column}.panel .n{min-width:0;text-align:left;font:italic 800 var(--t7) var(--head)}.panel .n small{font:italic 800 var(--t4) var(--head)}
@@ -88,8 +87,8 @@ img{display:block;max-width:100%;height:auto}a{color:inherit}button{font:inherit
 .set{display:flex;align-items:center;gap:var(--s3)}
 .set button{width:64px;height:64px;flex:none;border-radius:50%;border:0;background:var(--ink);color:var(--coal);font:600 32px/1 var(--body);transition:transform .12s var(--ease)}
 .set button:active{transform:scale(.97)}.set button:disabled{background:var(--iron);color:var(--coal);cursor:not-allowed;transform:none}
-.n{font:italic 800 112px/96px var(--head);min-width:248px;text-align:center;font-variant-numeric:tabular-nums}.n small{font:italic 800 var(--t5) var(--head)}
-.dial{flex:1 1 320px}#each{font-weight:600}
+.n{font:italic 800 112px/96px var(--head);min-width:248px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}.n small{font:italic 800 var(--t5) var(--head)}
+.dial{flex:1 1 320px}.dial>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2)}#each{font-weight:600}#unit{display:flex;gap:var(--s1)}#unit button{width:64px;height:48px;padding:0}
 #rod{position:relative;display:flex;align-items:center;justify-content:center;height:256px;margin-top:var(--s4)}
 #rod::before{content:"";position:absolute;left:-50vw;right:-50vw;height:16px;background:var(--steel);box-shadow:var(--drop)}
 .side{position:relative;display:flex;align-items:center;gap:4px}.side.l{flex-direction:row-reverse}
@@ -124,13 +123,14 @@ footer{padding-block:var(--s3) var(--s5);color:var(--soft)}footer .in{display:fl
  #top{padding-bottom:var(--s5)}
  .trio{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;margin:var(--s4) calc(-1*max(5vw,20px)) 0;padding:0 max(5vw,20px) var(--s3);gap:var(--s2)}
  .trio>div{flex:0 0 min(76vw,296px);scroll-snap-align:center}.trio .phone,.trio .lead .phone{width:min(100%,280px)}
- .stage,.weeks,.week,.inst .glass{padding:var(--s3)}#picks{gap:4px}#picks button{height:56px;border-radius:12px;font-size:14px}.demos{gap:var(--s2)}.demos figure{display:grid;grid-template-columns:3fr 2fr;gap:var(--s2);align-items:center;padding:var(--s2)}.panel{height:auto;padding:var(--s3)}#trend{margin-top:var(--s3)}#events li{flex:0 0 48px}.set{width:100%;justify-content:space-between;gap:var(--s1)}.set button{width:56px;height:56px}.n{font-size:80px;line-height:72px;min-width:0}#rod{height:208px}
+ .stage,.weeks,.week,.inst .glass{padding:var(--s3)}#picks{gap:4px}#picks button{height:56px;border-radius:12px;font-size:14px}.shelf>img{display:none}.shelf .phone{width:min(100%,320px)}.panel{height:auto;padding:var(--s3)}#trend{margin-top:var(--s3)}#events li{flex:0 0 48px}.set{width:100%;justify-content:space-between;gap:var(--s1)}.set button{width:56px;height:56px}.n{font-size:clamp(44px,40vw - 84px,72px);line-height:72px;min-width:0}.dial>div{flex-direction:column-reverse;align-items:stretch}#unit button{flex:1}#each{min-height:48px}#rod{height:208px}
  .weeks{grid-template-columns:minmax(0,1fr);gap:var(--s3)}.weeks::before{display:none}
  .weeks>div{display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 var(--s2)}.weeks>div>div{grid-row:span 2;height:88px;gap:4px;justify-content:center}
  .weeks>div>div::before{content:"";position:absolute;left:0;right:0;height:8px;border-radius:4px;background:var(--steel)}
  .weeks i{position:relative;flex:0 0 24px;height:calc(var(--h)*.44)}.weeks h3{margin-top:0}
  .rules{grid-template-columns:minmax(0,1fr);padding:0}.inst>div:first-child{padding:0 0 var(--s2)}
 }
+@media(max-width:430px){.n small{display:none}}
 @media(prefers-reduced-transparency:reduce){.glass{background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){.js .rise{opacity:1;transform:none}*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
@@ -159,18 +159,15 @@ footer{padding-block:var(--s3) var(--s5);color:var(--soft)}footer .in{display:fl
 <div><div class="phone"><img src="/about/img/progress.webp" width="640" height="1385" loading="lazy" alt="Progress screen with total weight lifted and workout counts"></div><div class="cap glass"><h3>Grow</h3><p>See every lift climb, and get told what to change when one stalls.</p></div></div>
 </div></div></section>
 
-<section id="lifts" class="band sec"><div class="in">
-<h2>See it before you lift it</h2><p class="lede">All 136 exercises have an animated demonstration, with the working muscle lit</p>
-<div class="grid demos"><figure class="glass"><svg class="mover" data-m="squat" role="img" aria-label="A figure doing a barbell back squat"></svg><figcaption><b>Back squat</b>Quads</figcaption></figure>
-<figure class="glass"><svg class="mover" data-m="pullup" role="img" aria-label="A figure doing a pull-up"></svg><figcaption><b>Pull-up</b>Back</figcaption></figure>
-<figure class="glass"><svg class="mover" data-m="rdl" role="img" aria-label="A figure doing a Romanian deadlift"></svg><figcaption><b>Romanian deadlift</b>Hamstrings</figcaption></figure></div>
-<button id="hold" class="flip">Pause</button></div></section>
+<section id="lifts" class="band sec"><div class="lamp" style="--c:#dc1f2e66;--x:30%;--y:56%"></div><div class="in">
+<h2>See it before you lift it</h2><p class="lede">Every exercise shows the muscles it works, the steps and the usual mistakes. 120 of the 136 have pictures too.</p>
+<div class="grid shelf"><img src="/about/img/library.webp" width="1400" height="1000" loading="lazy" alt="The exercise library with a search for barbell lifts. Each card has a drawing of the lift, its name and the muscle it trains."><div class="phone"><img src="/about/img/lift.webp" width="640" height="1385" loading="lazy" alt="How to do a barbell back squat: pictures of the start and the end, and the body with the working muscles lit"></div></div></div></section>
 
 <section id="plates" class="band sec"><div class="lamp" id="spot" style="--c:#dc1f2e66;--x:50%;--y:8%"></div><div class="in">
 <h2>No more plate maths</h2><p class="lede">Set a weight and the app shows what goes on each side, in kilos or pounds</p>
 <div id="rod" aria-hidden="true"><div class="side l"></div><div id="gap"></div><div class="side r"></div></div>
-<div class="stage glass"><div class="set"><button id="less" aria-label="2.5 kilos less">−</button><div class="n"><span id="kg">100</span> <small>kg</small></div><button id="more" aria-label="2.5 kilos more">+</button></div>
-<div class="dial"><p id="each" aria-live="polite">Each side: 25 + 15 kg, on a 20 kg bar</p><input id="w" type="range" min="20" max="200" step="2.5" value="100" aria-label="Weight on the bar in kilos"></div></div>
+<div class="stage glass"><div class="set"><button id="less" aria-label="2.5 kilos less">−</button><div class="n"><span id="load">100</span> <small id="in">kg</small></div><button id="more" aria-label="2.5 kilos more">+</button></div>
+<div class="dial"><div><p id="each" aria-live="polite">Each side: 25 + 15 kg, on a 20 kg bar</p><div id="unit" role="group" aria-label="Weight unit"><button class="flip" data-u="kg" aria-pressed="true">kg</button><button class="flip" data-u="lb" aria-pressed="false">lb</button></div></div><input id="w" type="range" min="20" max="200" step="2.5" value="100" aria-label="Weight on the bar in kilos"></div></div>
 </div></section>
 
 <section id="block" class="band sec"><div class="lamp" style="--c:#dc1f2e66;--x:66%;--y:36%"></div><div class="in">
@@ -209,5 +206,5 @@ footer{padding-block:var(--s3) var(--s5);color:var(--soft)}footer .in{display:fl
 </div></div></section>
 
 <section id="end" class="band"><div class="lamp" style="--c:#dc1f2e66;--x:50%;--y:100%"></div><div class="in"><h2>Pick your<br>first day</h2><a class="big" href="../">Build my plan</a></div></section></main>
-<footer class="band"><div class="in"><span>Gym coach. App screens show sample data.</span><a href="#top">Back to top</a><p>Muscle figure adapted from BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International. <a href="../licenses/muscle-figure.txt">Changes and licence</a></p></div></footer>
+<footer class="band"><div class="in"><span>Gym coach. App screens show sample data.</span><a href="#top">Back to top</a><p>Muscle figure adapted from BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International. <a href="../licenses/muscle-figure.txt">Changes and licence</a><br><a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a>. <a href="../licenses/exercise-pictures.txt">Changes and terms</a></p></div></footer>
 <script type="module" src="/src/about/main.ts"></script></body></html>

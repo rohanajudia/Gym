@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { LIBRARY } from '../src/data/exercises';
+import { PICTURES } from '../src/data/pictures';
 import { PART_IDS, splitFor, TEMPLATES } from '../src/data/workouts';
 import { change, smooth, weights } from '../src/logic/body';
 import { minutes, musclesOf, planFor, weeklySets, workoutOn } from '../src/logic/plan';
@@ -83,7 +84,8 @@ describe('reminders', () => {
   });
 });
 
-test('the landing page names the right number of exercises', () => {
-  const page = readFileSync('about/index.html', 'utf8'), all = String(Object.keys(LIBRARY).length);
-  expect([/All (\d+) exercises/.exec(page)?.[1], /class="fig">(\d+)<\/div><p>Exercises/.exec(page)?.[1]]).toEqual([all, all]);
+test('the landing page names the right numbers of exercises and pictures', () => {
+  const page = readFileSync('about/index.html', 'utf8'), all = String(Object.keys(LIBRARY).length), shown = String(Object.keys(PICTURES).length);
+  expect(/(\d+) of the (\d+) have pictures/.exec(page)?.slice(1)).toEqual([shown, all]);
+  expect(/class="fig">(\d+)<\/div><p>Exercises/.exec(page)?.[1]).toBe(all);
 });

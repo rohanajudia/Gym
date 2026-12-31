@@ -16,7 +16,7 @@ npm run theme    # after a change to src/themes/gym/gymTheme.ts
 - `src/screens` and `src/components` are what you see. "Train any muscle" is `Custom.tsx` (muscles and exercises), then `Review.tsx` (the summary) and `Workout.tsx`, which also runs the weekly plan.
 - `src/data/regions.ts` has the 24 muscle groups of the body, and `src/data/details.ts` what each exercise trains, how hard it is, common mistakes and safety. `src/logic/custom.ts` picks and orders exercises from them.
 - `src/themes/gym` gives the controls their colours, type and sizes. Only `gymTheme.ts` is written by hand; `npm run theme` makes the rest.
-- `src/demo` draws the moving exercise figures.
+- `pictures` has the list of exercise pictures and the script that fetches them. `npm run build` downloads them once from the [RepDB dataset](https://github.com/sergei-argutin/exercise-dataset), takes off the background and writes them to `public/pictures`. That folder is not in Git, because the pictures may be used in the app but not passed on. An exercise without a picture shows the muscle it trains.
 - `src/gl` draws the 3D barbell and the 3D muscle figure in plain WebGL 2, without a 3D library. The figure's files are in `src/body` and load only when its screen opens. Phones that can't draw it get the same body as a flat map that works the same way.
 - `tools/body` rebuilds the figure from its source. The app builds without it.
 - `about` and `src/about` are the landing page, with its pictures in `public/about`.
@@ -30,5 +30,7 @@ The fonts are Barlow and Barlow Condensed, under the SIL Open Font License in `p
 
 The muscle figure is adapted from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html), © The Database Center for Life Science, licensed under CC Attribution 4.0 International. This version of it is shared under CC BY-SA 4.0. The credit, the changes and the terms are in `public/licenses/muscle-figure.txt`; keep that file with it.
 
+[Exercise data by RepDB (repdb.co)](https://repdb.co). This link has to stay visible in the app, on the landing page or here. The terms and what was changed are in `public/licenses/exercise-pictures.txt`.
+
 To host it on Cloudflare, connect this repository to a Worker named `gym` with `npx wrangler deploy` as the deploy command.
-It builds the app first.
+It fetches the exercise pictures and builds the app first.

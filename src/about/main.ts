@@ -1,8 +1,9 @@
 // The landing page. It shares the plan rules and the 3D barbell with the app.
 import { DAY_NAMES, splitFor, TEMPLATES } from '../data/workouts';
 import { barbell, type BarbellOptions } from '../gl/barbell';
-import type { Style } from '../types';
+import type { Style, Unit } from '../types';
 
+const LB = 2.20462;
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const $$ = (q: string) => [...document.querySelectorAll<HTMLElement>(q)];
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -30,7 +31,7 @@ function hero() {
 
 /* Pieces of a section arrive one after another. Without scripts they are simply there. */
 function reveal() {
-  const list = $$('.sec h2:not(.also *),.sec .lede:not(.also *),.week,.pickdays>:last-child,.pickany>img,.trio>div,.demos figure,.weeks>div,.rules>div,.inst>.glass,.faq>.glass,.stage,.also>div');
+  const list = $$('.sec h2:not(.also *),.sec .lede:not(.also *),.week,.pickdays>:last-child,.pickany>img,.trio>div,.shelf>*,.weeks>div,.rules>div,.inst>.glass,.faq>.glass,.stage,.also>div');
   const watch = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { e.target.classList.add('in-view'); watch.unobserve(e.target); } }, { rootMargin: '0px 0px -8% 0px' });
   document.documentElement.classList.add('js');
   for (const e of list) {
@@ -73,26 +74,40 @@ function weight() {
   $('#trend').innerHTML = kg.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="5"/>`).join('') + `<polyline class="draw" pathLength="1" points="${average.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>`;
 }
 
-/* Plate loader */
+/* Plate loader, in the unit a visitor trains in */
 function loader() {
-  const PLATES: [kg: number, colour: string, height: number, width: number][] = [[25, 'var(--red)', 210, 34], [20, '#5b5c65', 210, 29], [15, '#6c6d76', 186, 25], [10, '#80818a', 158, 21], [5, '#9b9ca3', 118, 18], [2.5, '#b5b6bb', 94, 14], [1.25, '#cfd0d3', 76, 12]];
-  const dial = $<HTMLInputElement>('#w'), less = $<HTMLButtonElement>('#less'), more = $<HTMLButtonElement>('#more');
-  let was: number[] = [];
+  type Plate = [weight: number, colour: string, height: number, width: number];
+  const UNITS: Record<Unit, { bar: number; top: number; step: number; word: string; plates: Plate[] }> = {
+    kg: { bar: 20, top: 200, step: 2.5, word: 'kilos', plates: [[25, 'var(--red)', 210, 34], [20, '#5b5c65', 210, 29], [15, '#6c6d76', 186, 25], [10, '#80818a', 158, 21], [5, '#9b9ca3', 118, 18], [2.5, '#b5b6bb', 94, 14], [1.25, '#cfd0d3', 76, 12]] },
+    lb: { bar: 45, top: 445, step: 5, word: 'pounds', plates: [[45, 'var(--red)', 210, 32], [35, '#5b5c65', 186, 27], [25, '#74757e', 166, 24], [10, '#94959c', 122, 19], [5, '#b1b2b7', 98, 15], [2.5, '#cfd0d3', 76, 12]] },
+  };
+  const dial = $<HTMLInputElement>('#w'), less = $<HTMLButtonElement>('#less'), more = $<HTMLButtonElement>('#more'), units = $('#unit');
+  let was: number[] = [], unit: Unit = 'kg';
   const paint = (wanted: number) => {
-    const v = Math.min(200, Math.max(20, wanted)), on: typeof PLATES = [], size = innerWidth < 370 ? 0.62 : innerWidth < 820 ? 0.8 : 1;
-    let left = (v - 20) / 2;
-    for (const p of PLATES) while (left >= p[0]) { on.push(p); left -= p[0]; }
-    dial.value = String(v);
-    less.disabled = v <= 20;
-    more.disabled = v >= 200;
-    $('#kg').textContent = String(v);
-    for (const [side, from] of [['.l', '-40px'], ['.r', '40px']]) $(`.side${side}`).innerHTML = '<u></u>' + on.map(([kg, colour, h, w], i) => `<i class="${was[i] === kg ? '' : 'new'}" style="--f:${from};background:${colour};height:${h * size}px;width:${w * size}px"></i>`).join('');
+    const { bar, top, step, word, plates } = UNITS[unit], v = Math.min(top, Math.max(bar, wanted)), on: Plate[] = [], size = innerWidth < 370 ? 0.62 : innerWidth < 820 ? 0.8 : 1;
+    let left = (v - bar) / 2;
+    for (const p of plates) while (left >= p[0]) { on.push(p); left -= p[0]; }
+    Object.assign(dial, { min: String(bar), max: String(top), step: String(step), value: String(v) });
+    less.disabled = v <= bar;
+    more.disabled = v >= top;
+    for (const [e, label] of [[dial, `Weight on the bar in ${word}`], [less, `${step} ${word} less`], [more, `${step} ${word} more`]] as const) e.setAttribute('aria-label', label);
+    $('#load').textContent = String(v);
+    $('#in').textContent = unit;
+    for (const b of units.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.u === unit));
+    for (const [side, from] of [['.l', '-40px'], ['.r', '40px']]) $(`.side${side}`).innerHTML = '<u></u>' + on.map(([weight, colour, h, w], i) => `<i class="${was[i] === weight ? '' : 'new'}" style="--f:${from};background:${colour};height:${h * size}px;width:${w * size}px"></i>`).join('');
     was = on.map((p) => p[0]);
-    $('#each').textContent = on.length ? `Each side: ${was.join(' + ')} kg, on a 20 kg bar` : 'Just the bar, 20 kg';
+    $('#each').textContent = on.length ? `Each side: ${was.join(' + ')} ${unit}, on a ${bar} ${unit} bar` : `Just the bar, ${bar} ${unit}`;
   };
   dial.oninput = () => paint(Number(dial.value));
-  less.onclick = () => paint(Number(dial.value) - 2.5);
-  more.onclick = () => paint(Number(dial.value) + 2.5);
+  less.onclick = () => paint(Number(dial.value) - UNITS[unit].step);
+  more.onclick = () => paint(Number(dial.value) + UNITS[unit].step);
+  units.onclick = (e) => {
+    const to = (e.target as Element).closest('button')?.dataset.u as Unit | undefined;
+    if (!to || to === unit) return;
+    const now = Number(dial.value) * (to === 'lb' ? LB : 1 / LB);
+    unit = to;
+    paint(Math.round(now / UNITS[to].step) * UNITS[to].step);
+  };
   paint(100);
 }
 
