@@ -132,14 +132,15 @@ export interface ToastState { text: string; action?: { label: string; run: () =>
 function firstUi(): Ui {
   const base: Ui = { view: 'train', sel: today(), work: null, step: null, editing: false, welcomed: false, edit: null, make: blankMake };
   const saved = read(UI_KEY) as { d?: string; W?: Partial<Work> & { day?: number }; M?: Partial<Make> } | null, w = saved?.W, m = saved?.M, s = app.get(), now = Date.now();
-  if (saved?.d !== iso(new Date())) return base;
+  // A workout that was put together but not started waits until it is, or until it is cleared.
+  if (m && Array.isArray(m.on)) base.make = { id: m.id && s.p.custom[m.id] ? m.id : null, name: String(m.name ?? ''), on: m.on.filter(isRegion), items: cleanItems(m.items, s.p.own) };
   // Before workouts outside the plan existed, this was called "day".
   const key = w?.key ?? w?.day, ok = typeof key === 'string' ? !!sessionOn(s, key) : Number.isInteger(key) && Number(key) >= 0 && Number(key) < 7;
-  if (w && key != null && ok && Number.isInteger(w.i) && w.d && w.t) {
+  // The place in a workout is kept for the day. One that is still going at midnight goes on.
+  if (w && key != null && ok && (saved?.d === iso(new Date()) || (now - (w.seen ?? 0) < 4 * 36e5 && sessionOn(s, key))) && Number.isInteger(w.i) && w.d && w.t) {
     base.work = { key, i: w.i!, edit: w.edit ?? null, rest: w.rest ?? null, d: w.d, t: w.t, from: w.from ?? now, held: w.held ?? null, seen: w.seen ?? now, skip: w.skip ?? [] };
     if (location.hash === '#workout' && typeof key === 'number') base.sel = key;
   }
-  if (m && Array.isArray(m.on)) base.make = { id: m.id && s.p.custom[m.id] ? m.id : null, name: String(m.name ?? ''), on: m.on.filter(isRegion), items: cleanItems(m.items, s.p.own) };
   return base;
 }
 const ui = store<Ui>(firstUi());

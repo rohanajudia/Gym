@@ -8,7 +8,7 @@ import { Mannequin } from '../components/Mannequin';
 import { Big, NeedsDoctor, Sheet, Tabs } from '../components/bits';
 import { GROUPS, PRESETS, REGIONS, type Region } from '../data/regions';
 import { TEMPLATES } from '../data/workouts';
-import { exercisesFor, infoOf, inWords, listed, names, suggest, surprise, trained } from '../logic/custom';
+import { exercisesFor, infoOf, inWords, listed, names, suggest, surprise, targets } from '../logic/custom';
 import { doseFor, hasGear, irritates, irritatesText, isBlocked, itemsOf, minutes, range } from '../logic/plan';
 import { LIMITS } from '../logic/saved';
 import type { CustomItem, CustomWorkout, Exercise, Profile } from '../types';
@@ -23,9 +23,11 @@ export const sizeOf = (p: Profile, items: CustomItem[]) => ({ sets: items.reduce
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const doseText = (d: Omit<CustomItem, 'x'>, x: Exercise) => `${d.n} × ${range(d)} ${x.hold ? 'seconds' : 'reps'}, rest ${d.r} s`;
 
+/** What a saved workout trains. Worked out anew each time, because its exercises may have changed. */
+const goals = (p: Profile, c: CustomWorkout) => targets(p, c.items.map((i) => i.x), c.muscles ?? []);
 /** Opens a saved workout to change it. */
 function edit(p: Profile, c: CustomWorkout) {
-  setUi({ make: { id: c.id, name: c.name, on: c.muscles ?? trained(p, c.items.map((i) => i.x)).main, items: structuredClone(c.items) } });
+  setUi({ make: { id: c.id, name: c.name, on: goals(p, c), items: structuredClone(c.items) } });
   go('review');
 }
 export function removeSaved(p: Profile, c: CustomWorkout) {
@@ -45,9 +47,9 @@ function Saved({ p }: { p: Profile }) {
         return (
           <article key={c.id} data-saved={c.id}>
             <h2>{c.name}</h2>
-            <p className="soft">{names(c.muscles ?? trained(p, c.items.map((i) => i.x)).main)}<br />{count(c.items.length, 'exercise')}, {count(sets, 'set')}, about {time} min</p>
+            <p className="soft"><span className="what">{names(goals(p, c))}<br /></span>{count(c.items.length, 'exercise')}, {count(sets, 'set')}, about {time} min</p>
+            <Button label={`Start ${c.name}`} data-startsaved={c.id} onClick={() => beginFree(c.name, c.items, c.id)}>Start</Button>
             <div>
-              <Button label={`Start ${c.name}`} data-startsaved={c.id} onClick={() => beginFree(c.name, c.items, c.id)}>Start</Button>
               <Button label={`Edit ${c.name}`} variant="ghost" data-editsaved={c.id} onClick={() => edit(p, c)}>Edit</Button>
               <Button label={`Delete ${c.name}`} variant="ghost" data-delsaved={c.id} onClick={() => removeSaved(p, c)}>Delete</Button>
             </div>
@@ -199,7 +201,7 @@ export function Custom() {
       </div>
       <p className="soft credit">The body is made from BodyParts3D, © The Database Center for Life Science, <a href="licenses/muscle-figure.txt" target="_blank" rel="noreferrer">CC BY 4.0, adapted</a>.</p>
       <p className="sr" role="status">{said}</p>
-      {any && <Picker p={p} used={items.map((i) => i.x)} onClose={() => setAny(false)} onPick={take} />}
+      {any && <Picker p={p} used={items.map((i) => i.x)} like={on.length ? REGIONS[sorted(on)[0]].muscle : undefined} onClose={() => setAny(false)} onPick={take} />}
       {open && (
         <Sheet label={open.name} onClose={() => setOpen(null)}>
           {(close) => (

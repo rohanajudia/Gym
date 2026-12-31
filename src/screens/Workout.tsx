@@ -83,6 +83,8 @@ function skip(x: Exercise) {
   toast(`${x.name} skipped`, { label: 'Undo', run: () => { setWork({ skip: getUi().work!.skip.filter((z) => z !== x.id) }); jump(i); } });
 }
 
+const addToEnd = (s: AppState, key: Key, x: Exercise) => editSession(key, (t) => { t.items!.push({ x: x.id, ...doseFor(s.p, x) }); });
+
 /** What the weight and rep boxes show: what was typed, what was logged, or the suggestion. */
 function draftOf(s: AppState, work: Work, e: Item, set: number): Draft {
   const typed = work.d[e.x.id + set];
@@ -212,7 +214,7 @@ function Change({ s, work, item, items, plan, onClose }: { s: AppState; work: Wo
   };
   return (
     <Sheet label="Change exercise" onClose={onClose} tall={every}>
-      {(close) => every ? <PickExercise p={s.p} used={used} title="Choose an exercise" onPick={replace} onClose={close} /> : (
+      {(close) => every ? <PickExercise p={s.p} used={used} title="Choose an exercise" like={item.x.muscle} onPick={replace} onClose={close} /> : (
         <>
           <div className="between"><h1 className="small">Change exercise</h1><Button label="Close" isIconOnly icon={<Icon icon="close" size="md" />} data-a="close" onClick={close} /></div>
           <p className="soft">Instead of {item.x.name.toLowerCase()}:</p>
@@ -229,8 +231,30 @@ function Elapsed({ work }: { work: Work }) {
   return <span className="num">{clock(secondsOf(work, now))}</span>;
 }
 
+/** Every part of the workout and how far it is, to go to any of them. */
+function Contents({ s, work, items, onClose }: { s: AppState; work: Work; items: Item[]; onClose: () => void }) {
+  const { key, i } = work, n = items.length, [adding, setAdding] = useState(false);
+  const status = (e: Item) => { const did = doneCount(s, key, e); return did >= e.n ? 'Done' : did ? `${did} of ${e.n} sets done` : work.skip.includes(e.x.id) ? 'Skipped' : `${e.n} × ${range(e)} ${unitOf(e)}`; };
+  return (
+    <Sheet label="This workout" onClose={onClose} tall={adding}>
+      {(close) => {
+        const part = (to: number, name: string, text: string, x?: Exercise) => (
+          <li key={to}><button className={x ? 'row x' : 'row'} data-jump={to} aria-current={to === i ? 'step' : undefined} onClick={() => { close(); jump(to); }}>{x && <Still x={x} />}<span><b>{name}</b><span className="soft">{text}</span></span></button></li>
+        );
+        return adding ? <PickExercise p={s.p} used={items.map((e) => e.x.id)} title="Add an exercise" onClose={close} onPick={(x) => { addToEnd(s, key, x); toast(`${x.name} added at the end`); }} /> : (
+          <>
+            <div className="between"><h1 className="small">This workout</h1><Button label="Close" isIconOnly icon={<Icon icon="close" size="md" />} data-a="close" onClick={close} /></div>
+            <ol className="jumps">{part(-1, 'Warm-up', warmTime(s.p))}{items.map((e, j) => part(j, e.x.name, status(e), e.x))}{part(n, 'Cool-down', coolTime(s.p))}</ol>
+            {typeof key === 'string' && n < LIMITS.items && <Button className="gap" label="Add an exercise" width="100%" data-a="more" onClick={() => setAdding(true)} />}
+          </>
+        );
+      }}
+    </Sheet>
+  );
+}
+
 function Head({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]; plan: Plan }) {
-  const { i, key } = work, n = items.length, { done, total } = progressOf(s, key, items);
+  const [all, setAll] = useState(false), { i, key } = work, n = items.length, { done, total } = progressOf(s, key, items);
   const parts = [
     { name: 'Warm-up', done: (work.t.w?.length ?? 0) / warmList(s.p, plan.kind).length },
     ...items.map((e) => ({ name: e.x.name, done: Math.min(1, doneCount(s, key, e) / e.n), skipped: work.skip.includes(e.x.id) })),
@@ -241,9 +265,13 @@ function Head({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
       <Button label="Leave workout" isIconOnly icon={<Icon icon="close" size="md" />} data-a="exit" onClick={leave} />
       <div>
         <div className="steps">{parts.map((part, j) => <button key={j} data-go={j - 1} className={part.skipped ? 'skipped' : ''} aria-label={`${part.name}${part.skipped ? ', skipped' : ''}`} aria-current={j - 1 === i ? 'step' : undefined} onClick={() => jump(j - 1)}><i style={{ '--f': `${part.done * 100}%` }} /></button>)}</div>
-        <p className="soft">{i < 0 ? 'Warm-up' : i < n ? `Exercise ${i + 1} of ${n}` : 'Cool-down'}<span id="sofar">{done} of {total} sets</span></p>
+        <div className="soft">
+          <button className="where" data-a="list" aria-haspopup="dialog" aria-label={`${i < 0 ? 'Warm-up' : i < n ? `Exercise ${i + 1} of ${n}` : 'Cool-down'}. Show the whole workout`} onClick={() => setAll(true)}>{i < 0 ? 'Warm-up' : i < n ? <span><span className="wide">Exercise </span>{i + 1} of {n}</span> : 'Cool-down'}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" /></svg></button>
+          <span id="sofar">{done} of {total} sets</span>
+        </div>
       </div>
       <button className="time" data-a={work.held == null ? 'pause' : 'resume'} aria-label={work.held == null ? 'Pause workout' : 'Resume workout'} onClick={work.held == null ? pause : resume}><Elapsed work={work} /><svg viewBox="0 0 12 12" aria-hidden="true"><path d={work.held == null ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2 1l9 5-9 5z'} /></svg></button>
+      {all && <Contents s={s} work={work} items={items} onClose={() => setAll(false)} />}
     </div>
   );
 }
@@ -273,7 +301,7 @@ function Checklist({ s, work, items, plan }: { s: AppState; work: Work; items: I
       </div>
       <Big label={warm ? `Start ${first.name.toLowerCase()}` : 'Finish workout'} data-go={work.i + 1} onClick={() => jump(work.i + 1)} />
       {!warm && typeof work.key === 'string' && items.length < LIMITS.items && <div className="center"><Button label="Add another exercise" variant="ghost" data-a="more" onClick={() => setAdding(true)} /></div>}
-      {adding && <Sheet label="Add an exercise" onClose={() => setAdding(false)} tall>{(close) => <PickExercise p={s.p} used={items.map((e) => e.x.id)} title="Add an exercise" onClose={close} onPick={(x) => { editSession(work.key, (t) => { t.items!.push({ x: x.id, ...doseFor(s.p, x) }); }); jump(items.length); }} />}</Sheet>}
+      {adding && <Sheet label="Add an exercise" onClose={() => setAdding(false)} tall>{(close) => <PickExercise p={s.p} used={items.map((e) => e.x.id)} title="Add an exercise" onClose={close} onPick={(x) => { addToEnd(s, work.key, x); jump(items.length); }} />}</Sheet>}
     </div>
   );
 }
@@ -344,7 +372,7 @@ function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
 function Keep({ s, t }: { s: AppState; t: Session }) {
   const [name, setName] = useState(t.name ?? ''), from = t.from ? s.p.custom[t.from] : undefined;
   // Weights are left out: next time they come from what was lifted.
-  const plain = (list: CustomItem[]) => list.map(({ x, n, lo, hi, r }) => ({ x, n, lo, hi, r })), items = plain(t.items!);
+  const plain = (list: CustomItem[]) => list.slice(0, LIMITS.items).map(({ x, n, lo, hi, r }) => ({ x, n, lo, hi, r })), items = plain(t.items!);
   if (from && JSON.stringify(plain(from.items)) === JSON.stringify(items)) return null;
   const save = () => {
     const id = from?.id ?? newId(), called = from?.name ?? (name.replace(/\s+/g, ' ').trim() || 'My workout');

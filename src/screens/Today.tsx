@@ -91,7 +91,7 @@ function RestCards({ next }: { next: string }) {
 
 /** Workouts outside the plan that were started today. */
 function FreeToday({ s }: { s: AppState }) {
-  const { work } = useUi(), list = live(s).filter((t) => t.items && t.d === iso(new Date())).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const { work } = useUi(), list = live(s).filter((t) => t.items && (t.d === iso(new Date()) || t.id === work?.key)).sort((a, b) => (a.id < b.id ? -1 : 1));
   return list.map((t) => {
     const { done, total } = progressOf(s, t.id, planOn(s, t.id)), over = done >= total, on = work?.key === t.id;
     // One that was opened and left without a set is only shown while it is still in progress.

@@ -18,8 +18,8 @@ export const tidy = (items: CustomItem[]) => items.map((i) => ({ ...i, lo: Math.
 
 /* ---------- choosing or creating an exercise ---------- */
 
-function CreateExercise({ name: typed, onCreate, onBack }: { name: string; onCreate: (x: Exercise) => void; onBack: () => void }) {
-  const [name, setName] = useState(typed), [muscle, setMuscle] = useState<Muscle>('Chest'), [gear, setGear] = useState<Gear>('db'), [how, setHow] = useState<'one' | 'many' | 'hold'>('many');
+function CreateExercise({ name: typed, like = 'Chest', onCreate, onBack }: { name: string; like?: Muscle; onCreate: (x: Exercise) => void; onBack: () => void }) {
+  const [name, setName] = useState(typed), [muscle, setMuscle] = useState<Muscle>(like), [gear, setGear] = useState<Gear>('db'), [how, setHow] = useState<'one' | 'many' | 'hold'>('many');
   const clean = name.replace(/\s+/g, ' ').trim();
   const p = getApp().p, taken = [...Object.values(LIBRARY), ...Object.values(p.own).filter((x) => !x.gone)].some((x) => x.name.toLowerCase() === clean.toLowerCase());
   return (
@@ -36,8 +36,8 @@ function CreateExercise({ name: typed, onCreate, onBack }: { name: string; onCre
   );
 }
 
-/** Every exercise there is, with a search, and a form to add one that is missing. */
-export function PickExercise({ p, used, title, onPick, onClose }: { p: Profile; used: string[]; title: string; onPick: (x: Exercise) => void; onClose: () => void }) {
+/** Every exercise there is, with a search, and a form to add one that is missing. `like` is the muscle the workout is about. */
+export function PickExercise({ p, used, title, like, onPick, onClose }: { p: Profile; used: string[]; title: string; like?: Muscle; onPick: (x: Exercise) => void; onClose: () => void }) {
   const [find, setFind] = useState(''), [muscle, setMuscle] = useState(''), [making, setMaking] = useState(false);
   const words = find.toLowerCase().split(/\s+/).filter(Boolean);
   const own = Object.values(p.own).filter((x) => !x.gone);
@@ -50,7 +50,7 @@ export function PickExercise({ p, used, title, onPick, onClose }: { p: Profile; 
     });
     toast(`${x.name} deleted. Logged sets are kept.`, { label: 'Undo', run: () => editProfile((d) => { d.own = before.own; d.custom = before.custom; d.put = before.put; }) });
   };
-  if (making) return <CreateExercise name={find} onCreate={(x) => { editProfile((d) => { d.own[x.id] = x; }); onPick(x); onClose(); }} onBack={() => setMaking(false)} />;
+  if (making) return <CreateExercise name={find} like={like} onCreate={(x) => { editProfile((d) => { d.own[x.id] = x; }); onPick(x); onClose(); }} onBack={() => setMaking(false)} />;
   return (
     <>
       <div className="between"><h1 className="small">{title}</h1><Button label="Close" isIconOnly icon={<Icon icon="close" size="md" />} data-a="close" onClick={onClose} /></div>
@@ -74,8 +74,8 @@ export function PickExercise({ p, used, title, onPick, onClose }: { p: Profile; 
     </>
   );
 }
-export const Picker = ({ p, used, onPick, onClose }: { p: Profile; used: string[]; onPick: (x: Exercise) => void; onClose: () => void }) => (
-  <Sheet label="Add an exercise" onClose={onClose} tall>{(close) => <PickExercise p={p} used={used} title="Add an exercise" onPick={onPick} onClose={close} />}</Sheet>
+export const Picker = ({ p, used, like, onPick, onClose }: { p: Profile; used: string[]; like?: Muscle; onPick: (x: Exercise) => void; onClose: () => void }) => (
+  <Sheet label="Add an exercise" onClose={onClose} tall>{(close) => <PickExercise p={p} used={used} title="Add an exercise" like={like} onPick={onPick} onClose={close} />}</Sheet>
 );
 
 /* ---------- the exercises of a workout, in order ---------- */

@@ -73,7 +73,7 @@ export function Review() {
           </form>
         </section>
       </div>
-      {adding && <Picker p={p} used={ids} onClose={() => setAdding(false)} onPick={(x) => { setMake({ items: [...items, { x: x.id, ...doseFor(p, x) }] }); setAdded(x.id); }} />}
+      {adding && <Picker p={p} used={ids} like={muscles.length ? REGIONS[muscles[0]].muscle : undefined} onClose={() => setAdding(false)} onPick={(x) => { setMake({ items: [...items, { x: x.id, ...doseFor(p, x) }] }); setAdded(x.id); }} />}
       {open && (
         <Sheet label={open.name} onClose={() => setOpen(null)}>
           {(close) => (

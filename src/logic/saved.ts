@@ -38,7 +38,7 @@ export const cleanDays = (v: unknown): number[] | null => {
   return days.length >= 2 && days.length <= 6 ? days : null;
 };
 
-/** The exercises of a workout someone built. Deleted ones only stay in workouts that were already done. */
+/** The exercises of a workout someone built. Deleted ones only stay in workouts that were already done, which can also grow a little on the way. */
 export function cleanItems(raw: unknown, own: Profile['own'], done = false): CustomItem[] {
   const seen = new Set<string>();
   return (Array.isArray(raw) ? raw : []).flatMap((i) => {
@@ -47,7 +47,7 @@ export function cleanItems(raw: unknown, own: Profile['own'], done = false): Cus
     seen.add(x);
     const max = known.hold ? LIMITS.seconds : LIMITS.reps, lo = between(e.lo, 1, max, 8), w = toNumber(e.w);
     return [{ x, n: between(e.n, 1, LIMITS.sets, 3), lo, hi: between(e.hi, lo, max, Math.max(lo, 12)), r: between(e.r, 0, LIMITS.rest, 90), ...(w != null && w <= LIMITS.kg && { w, at: toNumber(e.at) ?? 0 }) }];
-  }).slice(0, LIMITS.items);
+  }).slice(0, done ? LIMITS.items * 2 : LIMITS.items);
 }
 
 function cleanProfile(raw: unknown): Profile {
