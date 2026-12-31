@@ -9,7 +9,7 @@
   HTMLCanvasElement.prototype.getContext = function (kind, options) { return open.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false }); };
   WebGL2RenderingContext.prototype.getParameter = function (name) { return name === 0x1f01 || name === 0x9246 ? 'graphics chip' : named.call(this, name); };
   const q = new URLSearchParams(location.search), model = await readModel(await (await fetch(file)).arrayBuffer()), nothing = () => {};
-  const m = mannequin(document.querySelector('canvas'), model, { plain: ['body', 'neck'], still: true, onPick: nothing, onHover: nothing, onView: nothing, onLost: nothing });
+  const m = mannequin(document.querySelector('canvas'), model, { plain: ['body', 'neck'], aside: [], still: true, onPick: nothing, onHover: nothing, onView: nothing, onLost: nothing });
   // The same camera as flat.py: half the picture is 0.545 times the height of the figure.
   const H = model.height, near = Math.max(H * 0.53, 0.74 / 2 / (innerWidth / innerHeight));
   m.place({ yaw: (Number(q.get('yaw')) * Math.PI) / 180, pitch: 0, zoom: near / (H * 0.545), x: 0, y: H / 2 });

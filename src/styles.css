@@ -198,7 +198,7 @@ body:has(.bar) :is(#toast,#pill){bottom:104px}
 /* choosing days, building workouts */
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 @media(max-width:430px){.time{font-size:var(--t3)}.gymhead{gap:8px}}@media(max-width:380px){.days{gap:4px}.where .wide{display:none}}
-@media(max-width:340px){.row .fig{width:48px!important}.row.x,.options .row{grid-template-columns:48px minmax(0,1fr) auto!important;gap:8px!important}.days button,.opts .days button{font-size:12px!important}}
+@media(max-width:340px){.wk{gap:4px}.row .fig{width:48px!important}.row.x,.options .row{grid-template-columns:48px minmax(0,1fr) auto!important;gap:8px!important}.days button,.opts .days button{font-size:12px!important}}
 .days button,.opts .days button{min-height:64px;padding:0;font-size:var(--t2);border:2px solid var(--line);background:var(--card);border-radius:16px;display:flex;justify-content:center;align-items:center;color:var(--soft)}
 .days [aria-pressed=true],.opts .days [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#141414}.opts .days [aria-pressed=true]::after{content:none}
 .settings>*+*{margin-top:16px}.settings p{margin-bottom:0}.settings>.between .astryx-button{margin-block:-8px}.settings .label{margin:24px 0 -8px}

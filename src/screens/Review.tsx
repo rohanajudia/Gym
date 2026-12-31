@@ -60,7 +60,7 @@ export function Review() {
           </dl>
           {without.length > 0 && <p className="tip">Nothing trains your {lower(without)} yet.</p>}
           {sore.length > 0 && <p className="tip">You trained your {lower(sore)} in the last two days. Muscles grow best with about 48 hours between hard sessions.</p>}
-          <Big label="Start workout" data-a="startfree" onClick={() => { beginFree(called, tidy(items), id ?? undefined); setUi({ make: blankMake }); }} />
+          <Big label="Start workout" data-a="startfree" onClick={() => { const began = beginFree(called, tidy(items), id ?? undefined); setUi({ make: { ...make, began } }); }} />
         </section>
         <section className="sequence" aria-label="Exercises in order">
           <h2>Your order</h2>
@@ -69,7 +69,7 @@ export function Review() {
           <div className="acts"><Button label={items.length >= LIMITS.items ? `${LIMITS.items} is the most` : 'Add an exercise'} data-a="add" isDisabled={items.length >= LIMITS.items} onClick={() => setAdding(true)} /><Button label="Change muscles" data-a="muscles" onClick={() => go('custom')} /></div>
           <form className="card keep" onSubmit={(e) => { e.preventDefault(); save(); }}>
             <label className="field"><span>{id ? 'Name' : 'Save it to use again'}</span><input id="wname" type="text" maxLength={LIMITS.name} value={make.name} placeholder={suggested} onChange={(e) => setMake({ name: e.target.value })} /></label>
-            <Button type="submit" label={id ? (same ? 'Saved' : 'Save changes') : 'Save workout'} data-a="save" isDisabled={same} icon={<Icon icon="check" size="sm" />} />
+            <Button type="submit" label={id ? (same ? 'Saved' : 'Save changes') : 'Save workout'} data-a="save" isDisabled={same} icon={same ? <Icon icon="check" size="sm" /> : undefined} />
           </form>
         </section>
       </div>

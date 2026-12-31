@@ -116,7 +116,7 @@ function Option({ p, x, region, taken, onOpen, onTake }: { p: Profile; x: Exerci
           {hurts.length ? <span className="soft">{irritatesText(hurts)}</span> : also.length > 0 && <span className="soft also">Also works {inWords(also.slice(0, 3).map((r) => REGIONS[r].name.toLowerCase()))}</span>}
         </span>
       </button>
-      <button className="take" data-take={x.id} aria-pressed={taken} aria-label={taken ? `Remove ${x.name} from the workout` : `Add ${x.name} to the workout`} onClick={onTake}>{taken ? <Icon icon="check" size="md" /> : '+'}</button>
+      <button className="take" data-take={x.id} aria-pressed={taken} aria-label={`${x.name} in the workout`} onClick={onTake}>{taken ? <Icon icon="check" size="md" /> : '+'}</button>
     </li>
   );
 }
@@ -174,6 +174,8 @@ export function Custom() {
   /** Replaces the list, with a way back if there was one. */
   const fill = (next: Region[], random: boolean, text = '', from: Partial<Make> = {}) => {
     const old = getUi().make, found = suggest(p, next, random ? Math.random : undefined);
+    // All there is for these muscles needs equipment the gym doesn't have, or a joint that hurts.
+    if (!found.length) { toast(`Nothing for your ${inWords(next.map((r) => REGIONS[r].name.toLowerCase()))} fits your gym and joints. You can still add an exercise yourself.`); return; }
     setMake({ ...from, on: next, items: found });
     if (old.items.length) toast(text || 'New exercises chosen', { label: 'Undo', run: () => setUi({ make: old }) }); else if (text) toast(text);
     setSaid(`${count(found.length, 'exercise')} chosen`);

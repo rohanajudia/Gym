@@ -6,6 +6,8 @@ import { createServer } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), work = process.argv[2];
 const PICTURES = {
   front: [0, ''], back: [180, ''], 'front-lit': [0, 'all'], 'back-lit': [180, 'all'],
+  // The arms cover the serratus from the front, so it has a picture of its own.
+  aside: [43, 'serratus'],
   // The card on the Today screen, and the two figures on the landing page.
   card: [0, 'chestU,chest,biceps,abs'], one: [-26, 'chestU,chest,deltF,abs'], two: [154, 'lats,midback,deltR,triceps'],
 };

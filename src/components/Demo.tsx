@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { ToggleButton } from '@astryxdesign/core/ToggleButton';
 import { bestFrame, drawMove, frameOf, hasDemo, repAt } from '../demo/draw';
@@ -8,8 +8,11 @@ import { One } from './Muscles';
 
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
+/** Thumbnails that were drawn before. A long list shows the same ones again and again. */
+const stills = new Map<string, string>();
+const still = (id: string) => { const old = stills.get(id), made = old ?? drawMove(id, bestFrame(id)); if (!old) stills.set(id, made); return made; };
 /** One frame of the exercise, used as a thumbnail. Exercises people add themselves show the muscle instead. */
-export const Still = ({ x: { id }, x }: { x: Exercise }) => (hasDemo(id) ? <svg className="fig" viewBox={frameOf(id)} aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawMove(id, bestFrame(id)) }} /> : <span className="fig own" aria-hidden="true"><One x={x} /></span>);
+export const Still = memo(({ x: { id }, x }: { x: Exercise }) => (hasDemo(id) ? <svg className="fig" viewBox={frameOf(id)} aria-hidden="true" dangerouslySetInnerHTML={{ __html: still(id) }} /> : <span className="fig own" aria-hidden="true"><One x={x} /></span>));
 
 /** The exercise performed on a loop, with buttons to pause it and to look at the start or the end of a rep. */
 export function Demo({ x }: { x: Exercise }) {

@@ -9,6 +9,8 @@ export interface Found { id: string; x: number; y: number }
 export interface MannequinOptions {
   /** Parts that cannot be chosen, such as the head. They are drawn darker and never picked. */
   plain: string[];
+  /** Parts that the arms cover from straight ahead. They are shown from an angle. */
+  aside: string[];
   still: boolean;
   /** A tap or a click. Null when it missed. */
   onPick: (found: Found | null) => void;
@@ -225,7 +227,7 @@ export function mannequin(canvas: HTMLCanvasElement, model: Model, o: MannequinO
   ask();
 
   /** How well a part can be seen from an angle: 1 is straight on. The better of its two halves counts. */
-  const visible = (i: number, yaw: number) => { const [x, , z] = model.parts[i].facing; return Math.max(Math.abs(x) * Math.sin(yaw), -Math.abs(x) * Math.sin(yaw)) + z * Math.cos(yaw); };
+  const visible = (i: number, yaw: number) => { const { id, facing: [x, , z] } = model.parts[i], ahead = Math.cos(yaw); return o.aside.includes(id) && (ahead > 0.88 || ahead < 0.2) ? 0 : Math.abs(x * Math.sin(yaw)) + z * ahead; };
   const nearest = (yaw: number) => want.yaw + ((((yaw - want.yaw + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
   return {
     light(on, some, point) {

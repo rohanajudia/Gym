@@ -5,6 +5,7 @@ These scripts turn the anatomy meshes of [BodyParts3D](https://github.com/Kevin-
 - `muscles.glb`: the right half of the body in 26 named meshes, one per muscle group plus the neck and the plain body. The app mirrors it. Any glTF 2.0 viewer that knows `KHR_meshopt_compression` can open it.
 - `outlines.json`: the outline of every muscle group from the front and the back, in a 400 × 1000 box.
 - `plain.webp` and `lit.webp`: the same two views as pictures, neutral and with every muscle lit.
+- `aside.webp`: the body turned by 43 degrees with the serratus lit, which the arms cover from the front.
 - `thumb.webp`: the card on the Today screen. `public/about/img/body.webp`: the landing page.
 
 You only need this to change the figure itself. The app builds without it.

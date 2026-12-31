@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import aside from '../body/aside.webp';
 import outlines from '../body/outlines.json';
 import lit from '../body/lit.webp';
 import plain from '../body/plain.webp';
@@ -26,6 +27,8 @@ interface Props {
 /** The figure as a flat picture, with the lit muscles cut out of a second one. Shown while the 3D figure loads, instead of it where a phone can't draw it, and small on cards. */
 export function MuscleMap({ side, on, some = [], point, onPick, onPoint }: Props) {
   const uid = useId(), at = side === 'back' ? -400 : 0, all = Object.entries(MAP[side]) as [Region, string][], worked = on.filter((id) => MAP[side][id]);
+  // The arms cover this one from the front, so by itself it is shown from an angle.
+  if (!onPick && side === 'front' && on.length === 1 && on[0] === 'serratus') return <img className="muscles" src={aside} width="240" height="600" alt="The body turned to one side. Lit: serratus" />;
   // The big map keeps every muscle ready, so that they fade in and out. A small one only holds what it shows.
   const drawn = onPick ? all : all.filter(([id]) => on.includes(id) || some.includes(id));
   // Small muscles lie on top. A wide band around every muscle, below them all, catches a finger that lands just beside it.

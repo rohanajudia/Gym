@@ -111,8 +111,8 @@ export interface Work {
   /** Exercises left out this time. */
   skip: string[];
 }
-/** The workout being put together. `id` is set while a saved one is being changed. */
-export interface Make { id: string | null; name: string; on: Region[]; items: CustomItem[] }
+/** The workout being put together. `id` is set while a saved one is being changed. Once started, it stays until the first set, and `began` is the session it became. */
+export interface Make { id: string | null; name: string; on: Region[]; items: CustomItem[]; began?: string }
 export const blankMake: Make = { id: null, name: '', on: [], items: [] };
 export interface Ui {
   view: View;
@@ -133,7 +133,7 @@ function firstUi(): Ui {
   const base: Ui = { view: 'train', sel: today(), work: null, step: null, editing: false, welcomed: false, edit: null, make: blankMake };
   const saved = read(UI_KEY) as { d?: string; W?: Partial<Work> & { day?: number }; M?: Partial<Make> } | null, w = saved?.W, m = saved?.M, s = app.get(), now = Date.now();
   // A workout that was put together but not started waits until it is, or until it is cleared.
-  if (m && Array.isArray(m.on)) base.make = { id: m.id && s.p.custom[m.id] ? m.id : null, name: String(m.name ?? ''), on: m.on.filter(isRegion), items: cleanItems(m.items, s.p.own) };
+  if (m && Array.isArray(m.on)) base.make = { id: m.id && s.p.custom[m.id] ? m.id : null, name: String(m.name ?? ''), on: m.on.filter(isRegion), items: cleanItems(m.items, s.p.own), ...(typeof m.began === 'string' && { began: m.began }) };
   // Before workouts outside the plan existed, this was called "day".
   const key = w?.key ?? w?.day, ok = typeof key === 'string' ? !!sessionOn(s, key) : Number.isInteger(key) && Number(key) >= 0 && Number(key) < 7;
   // The place in a workout is kept for the day. One that is still going at midnight goes on.
@@ -151,7 +151,8 @@ export function setUi(change: Partial<Ui>) {
   if ('work' in change || 'make' in change) write(UI_KEY, { d: iso(new Date()), W: ui.get().work, M: ui.get().make });
 }
 export const setWork = (change: Partial<Work>) => { const { work } = ui.get(); if (work) setUi({ work: { ...work, seen: Date.now(), ...change } }); };
-export const setMake = (change: Partial<Make>) => setUi({ make: { ...ui.get().make, ...change } });
+/** Changes the workout being put together. After a change it is no longer the one that was started. */
+export const setMake = (change: Partial<Make>) => setUi({ make: { ...ui.get().make, began: undefined, ...change } });
 
 const toastStore = store<ToastState | null>(null);
 export const useToast = toastStore.use;

@@ -14,7 +14,7 @@ import { LIMITS } from '../logic/saved';
 import type { AppState, CustomItem, Exercise, Item, Key, Session, Unit } from '../types';
 import { burst } from '../components/confetti';
 import { chime, useNow } from '../components/timer';
-import { addSession, dropSession, editProfile, editSession, focusOn, getApp, getUi, go, hideToast, setUi, setWork, toast, useApp, useUi, type Draft, type Work } from '../store';
+import { addSession, blankMake, dropSession, editProfile, editSession, focusOn, getApp, getUi, go, hideToast, setUi, setWork, toast, useApp, useUi, type Draft, type Work } from '../store';
 
 /* ---------- moving through the workout ---------- */
 
@@ -33,13 +33,15 @@ export function begin(key: Key) {
   const over = typeof key === 'string' && at < 0;
   setUi({ work: { key, i: over ? items.length + 1 : started ? Math.max(0, at) : -1, edit: null, rest: null, d: {}, t: {}, from: now - (sessionOn(s, key)?.sec ?? 0) * 1000, held: over ? now : null, seen: now, skip: [] } });
 }
-/** Starts a workout outside the plan. It keeps its own copy of the exercises, so a saved one it came from stays as it is. */
-export function beginFree(name: string, items: CustomItem[], from?: string) {
+/** Starts a workout outside the plan and returns its key. It keeps its own copy of the exercises, so a saved one it came from stays as it is. */
+export function beginFree(name: string, items: CustomItem[], from?: string): string {
   hideToast();
-  begin(addSession(name, items, from));
+  const key = addSession(name, items, from);
+  begin(key);
   setUi({ view: 'workout' });
   scrollTo(0, 0);
   go('workout');
+  return key;
 }
 function leave() {
   const { work } = getUi(), s = getApp();
@@ -80,7 +82,12 @@ function skip(x: Exercise) {
   const { i } = work;
   jump(i + 1);
   setWork({ skip: [...new Set([...work.skip, x.id])] });
-  toast(`${x.name} skipped`, { label: 'Undo', run: () => { setWork({ skip: getUi().work!.skip.filter((z) => z !== x.id) }); jump(i); } });
+  toast(`${x.name} skipped`, { label: 'Undo', run: () => {
+    const now = getUi().work;
+    if (now?.key !== work.key) return;
+    setWork({ skip: now.skip.filter((z) => z !== x.id) });
+    jump(i);
+  } });
 }
 
 const addToEnd = (s: AppState, key: Key, x: Exercise) => editSession(key, (t) => { t.items!.push({ x: x.id, ...doseFor(s.p, x) }); });
@@ -131,6 +138,8 @@ function log(): { text: string; field: 'w' | 'r' } | null {
     while (rows.length <= set) rows.push({ w: null, r: null, done: false });
     rows[set] = { w: draft.w, r: draft.r, done: true };
   });
+  // From here on it is a workout, not a plan for one.
+  if (getUi().make.began === work.key) setUi({ make: blankMake });
   // Later sets start from what was just lifted.
   const d = Object.fromEntries(Object.entries(work.d).filter(([k]) => !(k.startsWith(x.id) && Number(k.slice(x.id.length)) >= set)));
   if (work.edit != null) { setWork({ d, edit: null }); return null; }
@@ -256,7 +265,8 @@ function Contents({ s, work, items, onClose }: { s: AppState; work: Work; items:
 function Head({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]; plan: Plan }) {
   const [all, setAll] = useState(false), { i, key } = work, n = items.length, { done, total } = progressOf(s, key, items);
   const parts = [
-    { name: 'Warm-up', done: (work.t.w?.length ?? 0) / warmList(s.p, plan.kind).length },
+    // The ramp-up sets are one more than the list.
+    { name: 'Warm-up', done: (work.t.w?.length ?? 0) / (warmList(s.p, plan.kind).length + 1) },
     ...items.map((e) => ({ name: e.x.name, done: Math.min(1, doneCount(s, key, e) / e.n), skipped: work.skip.includes(e.x.id) })),
     { name: 'Cool-down', done: (work.t.c?.length ?? 0) / coolList(s.p, plan.kind).length },
   ] as { name: string; done: number; skipped?: boolean }[];

@@ -49,7 +49,7 @@ export function Mannequin({ on, some, point, onPick, onPoint }: Props) {
       if (gone) return;
       el.append(canvas);
       made = mannequin(canvas, model, {
-        plain: ['body', 'neck'], still,
+        plain: ['body', 'neck'], aside: ['serratus'], still,
         onPick: (f) => { if (f && isRegion(f.id)) { pick(f.id); name(f.id, f.x, f.y, matchMedia('(hover:hover)').matches); } else name(null); },
         onHover: (f) => { name(f?.id ?? null, f?.x, f?.y); latest.current.onPoint(f && isRegion(f.id) ? f.id : null); },
         onView: (to, changed) => { setSide(to); setMoved(changed); },
@@ -107,7 +107,7 @@ export function Mannequin({ on, some, point, onPick, onPoint }: Props) {
           </>
         )}
       </div>
-      {mode === 'flat' && <p className="soft flush">This device can’t show the 3D body, so here is the flat one. It works the same way.</p>}
+      {mode === 'flat' && <p className="soft flush">The 3D body can’t be shown here, so this is the flat one. It works the same way.</p>}
     </div>
   );
 }

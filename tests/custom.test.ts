@@ -79,6 +79,12 @@ describe('putting a workout together', () => {
       expect(x.joints).not.toContain('k');
     }
   });
+  test('a muscle can be left without an exercise, and only then is the list empty', () => {
+    // Every exercise for the upper chest that needs no barbell bothers a sore shoulder. The screen says so.
+    expect(suggest(strong({ miss: ['bar'], inj: ['s'] }), ['chestU'])).toEqual([]);
+    expect(suggest(strong({ miss: ['bar'], inj: ['s'] }), ['chestU', 'biceps']).length).toBeGreaterThan(0);
+    for (const r of REGION_IDS) expect(suggest(strong(), [r]).length, r).toBeGreaterThan(0);
+  });
   test('random workouts differ, and big lifts come first', () => {
     const p = strong(), seen = new Set(Array.from({ length: 12 }, (_, i) => suggest(p, ['chest', 'triceps'], dice(i + 1)).map((z) => z.x).join()));
     expect(seen.size).toBeGreaterThan(4);

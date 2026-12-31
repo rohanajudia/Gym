@@ -8,6 +8,7 @@ for name,suffix in (('plain',''),('lit','-lit')):
     out=Image.new('RGBA',(720,900))
     for i,side in enumerate(('front','back')): out.paste(load(side+suffix).resize((360,900),Image.LANCZOS).convert('RGBA'),(i*360,0))
     save(out,f'{APP}/{name}.webp',62)
+save(load('aside').resize((240,600),Image.LANCZOS),f'{APP}/aside.webp',70)
 # The card on the Today screen, from the head to the waist.
 save(load('card').crop((60,67,1140,1507)).resize((216,288),Image.LANCZOS),f'{APP}/thumb.webp',78)
 # The landing page: both figures from the head to the waist, fading out below.
