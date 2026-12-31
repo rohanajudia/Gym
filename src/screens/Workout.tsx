@@ -1,56 +1,101 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
-import { Man } from '../components/Body';
 import { CountUp } from '../components/CountUp';
 import { HowTo, Still } from '../components/Demo';
-import { Alternatives, Big, Choice, NeedsDoctor, NumberBox, WeightBox } from '../components/bits';
+import { newId, PickExercise } from '../components/ItemList';
+import { Both } from '../components/Muscles';
+import { Alternatives, Big, Choice, NeedsDoctor, NumberBox, Sheet, WeightBox } from '../components/bits';
 import { DAY_NAMES } from '../data/workouts';
-import { clock } from '../logic/dates';
-import { doneCount, doneSets, history, LB, nextSet, oneRep, planOn, scoreOf, sessionOn, show, target, toKg, volume } from '../logic/log';
-import { coolList, coolTime, isBlocked, musclesOf, nextDay, range, repsLeft, unitOf, warmList, warmTime, weekNo, workoutOn, type Workout as Plan } from '../logic/plan';
-import type { AppState, Item, Unit } from '../types';
+import { clock, today } from '../logic/dates';
+import { countSets, doneCount, doneSets, history, LB, nextSet, oneRep, planOn, progressOf, scoreOf, sessionOn, setsText, show, target, toKg, volume, workoutFor } from '../logic/log';
+import { coolList, coolTime, doseFor, isBlocked, nextDay, range, repsLeft, unitOf, warmList, warmTime, weekNo, workoutOn, type Workout as Plan } from '../logic/plan';
+import { LIMITS } from '../logic/saved';
+import type { AppState, CustomItem, Exercise, Item, Key, Session, Unit } from '../types';
 import { burst } from '../components/confetti';
 import { chime, useNow } from '../components/timer';
-import { editSession, focusOn, getApp, getUi, go, setUi, setWork, useApp, useUi, type Draft, type Work } from '../store';
+import { addSession, dropSession, editProfile, editSession, focusOn, getApp, getUi, go, hideToast, setUi, setWork, toast, useApp, useUi, type Draft, type Work } from '../store';
 
 /* ---------- moving through the workout ---------- */
 
-/** Opens the workout for a day where it was left, or at the warm-up. */
-export function begin(day: number) {
-  const s = getApp(), items = planOn(s, day), { work } = getUi();
-  if (work?.day === day && work.i <= items.length) return;
-  const started = items.some((e) => doneCount(s, day, e)), at = items.findIndex((e) => nextSet(s, day, e) >= 0);
-  setUi({ work: { day, i: started ? Math.max(0, at) : -1, edit: null, rest: null, d: {}, t: {} } });
+/** Time trained so far, in seconds. Pauses don't count. */
+const secondsOf = (work: Work, now = Date.now()) => Math.max(0, Math.round(((work.held ?? now) - work.from) / 1000));
+/** Hours with the app put away are not time trained either. */
+const AWAY = 20 * 60e3;
+const back = (work: Work) => { const gap = Date.now() - work.seen; return { from: work.held == null && gap > AWAY ? work.from + gap : work.from }; };
+
+/** Opens a workout where it was left, or at the warm-up. */
+export function begin(key: Key) {
+  const s = getApp(), items = planOn(s, key), { work } = getUi();
+  if (work?.key === key && work.i <= items.length) { setWork(back(work)); return; }
+  const started = items.some((e) => doneCount(s, key, e)), at = items.findIndex((e) => nextSet(s, key, e) >= 0), now = Date.now();
+  // A free workout that is finished opens at its summary, with the clock stopped.
+  const over = typeof key === 'string' && at < 0;
+  setUi({ work: { key, i: over ? items.length + 1 : started ? Math.max(0, at) : -1, edit: null, rest: null, d: {}, t: {}, from: now - (sessionOn(s, key)?.sec ?? 0) * 1000, held: over ? now : null, seen: now, skip: [] } });
+}
+/** Starts a workout outside the plan. It keeps its own copy of the exercises, so a saved one it came from stays as it is. */
+export function beginFree(name: string, items: CustomItem[], from?: string) {
+  hideToast();
+  begin(addSession(name, items, from));
+  setUi({ view: 'workout' });
+  scrollTo(0, 0);
+  go('workout');
 }
 function leave() {
-  const { work } = getUi();
-  if (work && work.i > planOn(getApp(), work.day).length) setUi({ work: null });
+  const { work } = getUi(), s = getApp();
+  if (work && work.i > planOn(s, work.key).length) {
+    setUi({ work: null, view: 'train' });
+    const t = sessionOn(s, work.key);
+    if (t?.items && !countSets(t)) dropSession(t.id);
+  }
   go('train');
 }
 function jump(i: number) {
   const s = getApp(), { work } = getUi();
   if (!work) return;
-  const items = planOn(s, work.day);
-  if (i > items.length && work.i === items.length && items.some((e) => doneCount(s, work.day, e))) burst(60);
-  setWork({ i, edit: null, rest: null });
+  const items = planOn(s, work.key), any = items.some((e) => doneCount(s, work.key, e)), now = Date.now(), over = i > items.length;
+  if (over && any) {
+    if (work.i <= items.length) burst(60);
+    editSession(work.key, (t) => { t.sec = secondsOf(work); });
+  }
+  // The clock stops at the summary, and goes on if they return for another set.
+  setWork({ i, edit: null, rest: null, ...(over ? { held: work.held ?? now } : work.held != null && { held: null, from: work.from + now - work.held }) });
   scrollTo(0, 0);
   focusOn('#xh');
+}
+const end = () => { const { work } = getUi(); if (work) jump(planOn(getApp(), work.key).length + 1); };
+function pause() {
+  const { work } = getUi();
+  if (work?.held == null) { setWork({ held: Date.now() }); scrollTo(0, 0); focusOn('#xh'); }
+}
+function resume() {
+  const { work } = getUi();
+  if (work?.held == null) return;
+  const gap = Date.now() - work.held;
+  setWork({ held: null, from: work.from + gap, rest: work.rest && { ...work.rest, end: work.rest.end + gap } });
+}
+function skip(x: Exercise) {
+  const { work } = getUi();
+  if (!work) return;
+  const { i } = work;
+  jump(i + 1);
+  setWork({ skip: [...new Set([...work.skip, x.id])] });
+  toast(`${x.name} skipped`, { label: 'Undo', run: () => { setWork({ skip: getUi().work!.skip.filter((z) => z !== x.id) }); jump(i); } });
 }
 
 /** What the weight and rep boxes show: what was typed, what was logged, or the suggestion. */
 function draftOf(s: AppState, work: Work, e: Item, set: number): Draft {
   const typed = work.d[e.x.id + set];
   if (typed) return typed;
-  const rows = sessionOn(s, work.day)?.sets[e.x.id] ?? [], row = rows[set], before = rows.slice(0, set).filter((z) => z?.done).pop(), goal = target(s, work.day, e);
+  const rows = sessionOn(s, work.key)?.sets[e.x.id] ?? [], row = rows[set], before = rows.slice(0, set).filter((z) => z?.done).pop(), goal = target(s, work.key, e);
   if (row?.done) return { w: row.w, r: row.r };
   return { w: row?.w ?? (before ? before.w : goal.w), r: row?.r ?? (before ? before.r : goal.r) };
 }
 /** The exercise and set on screen right now, read fresh so held-down buttons never use old values. */
 function current() {
-  const s = getApp(), { work } = getUi(), e = work && planOn(s, work.day)[work.i];
+  const s = getApp(), { work } = getUi(), e = work && planOn(s, work.key)[work.i];
   if (!work || !e) return null;
-  const set = work.edit ?? nextSet(s, work.day, e);
+  const set = work.edit ?? nextSet(s, work.key, e);
   return set < 0 ? null : { s, work, e, set, draft: draftOf(s, work, e, set), unit: s.p.unit };
 }
 function type(change: Partial<Draft>) {
@@ -74,10 +119,12 @@ function log(): { text: string; field: 'w' | 'r' } | null {
   const { s, work, e, set, draft } = c, { x } = e;
   if (draft.w == null && !x.bodyweight) return { text: 'Enter the weight you lifted. Use 0 for none.', field: 'w' };
   if (!draft.r) return { text: `Enter your ${unitOf(e)}.`, field: 'r' };
-  const now = sessionOn(s, work.day), old = history(s, x.id).filter((t) => t !== now).flatMap((t) => doneSets(t, x.id));
+  const now = sessionOn(s, work.key), old = history(s, x.id).filter((t) => t !== now).flatMap((t) => doneSets(t, x.id));
   const score = scoreOf(x, { w: draft.w, r: draft.r });
   const best = old.length > 0 && score > Math.max(...old.map((r) => scoreOf(x, r)), ...doneSets(now, x.id).map((r) => scoreOf(x, r)));
-  editSession(work.day, (t) => {
+  const clocked = back(work), sec = secondsOf({ ...work, ...clocked });
+  editSession(work.key, (t) => {
+    t.sec = sec;
     const rows = (t.sets[x.id] ??= []);
     while (rows.length <= set) rows.push({ w: null, r: null, done: false });
     rows[set] = { w: draft.w, r: draft.r, done: true };
@@ -86,7 +133,7 @@ function log(): { text: string; field: 'w' | 'r' } | null {
   const d = Object.fromEntries(Object.entries(work.d).filter(([k]) => !(k.startsWith(x.id) && Number(k.slice(x.id.length)) >= set)));
   if (work.edit != null) { setWork({ d, edit: null }); return null; }
   chime.unlock();
-  setWork({ d, rest: { end: Date.now() + e.r * 1000, len: Math.max(1, e.r), best } });
+  setWork({ ...clocked, d, skip: work.skip.filter((z) => z !== x.id), rest: { end: Date.now() + e.r * 1000, len: Math.max(1, e.r), best } });
   try { navigator.vibrate?.(best ? [60, 60, 60, 60, 200] : 40); } catch { /* not supported */ }
   if (best) burst(24);
   if (innerWidth < 761) scrollTo(0, 0);
@@ -99,7 +146,7 @@ function log(): { text: string; field: 'w' | 'r' } | null {
 // Plates for one side of the bar: size, colour, height, thickness
 const KG: [number, string, number, number][] = [[25, 'var(--red)', 88, 19], [20, '#5b5c65', 88, 16], [15, '#6c6d76', 78, 14], [10, '#80818a', 66, 12], [5, '#9b9ca3', 50, 10], [2.5, '#b5b6bb', 40, 8], [1.25, '#cfd0d3', 32, 7]];
 const POUNDS: typeof KG = [[45, 'var(--red)', 88, 18], [35, '#5b5c65', 78, 15], [25, '#74757e', 70, 13], [10, '#94959c', 52, 11], [5, '#b1b2b7', 42, 9], [2.5, '#cfd0d3', 32, 7]];
-const ON_BAR = ['bench', 'squat', 'rdl', 'thrust'];
+const ON_BAR = ['bench', 'squat', 'rdl', 'thrust', 'incbar', 'cgbench', 'ohp', 'barrow', 'deadlift', 'goodmorning', 'frontsq', 'barshrug'];
 
 function LoadedBar({ kg, unit }: { kg: number | null; unit: Unit }) {
   const bar = unit === 'lb' ? 45 : 20, weight = Number(show(kg, unit));
@@ -148,40 +195,92 @@ function RestClock({ work }: { work: Work }) {
   );
 }
 
+/** Another exercise in place of this one. In the plan it takes that place every week. In a free workout it is only for today. */
+function Change({ s, work, item, items, plan, onClose }: { s: AppState; work: Work; item: Item; items: Item[]; plan: Plan; onClose: () => void }) {
+  const [every, setEvery] = useState(false), [options, setOptions] = useState(item.options), { key } = work, free = typeof key === 'string', used = items.map((e) => e.x.id);
+  // The exact muscles come with the custom workout screens. Until they are here, the wider groups will do.
+  useEffect(() => { if (free) import('../logic/custom').then((m) => setOptions(m.similar(s.p, item.x, used)), () => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on opening
+  const replace = (x: Exercise) => {
+    const did = doneCount(s, key, item);
+    editSession(key, (t) => {
+      const old = t.items![item.q], fresh = { ...(x.hold === item.x.hold && x.compound === item.x.compound ? { n: old.n, lo: old.lo, hi: old.hi, r: old.r } : doseFor(s.p, x)), x: x.id };
+      // Sets that are already done stay where they are. The new exercise takes over the rest.
+      if (did) { fresh.n = Math.max(1, old.n - did); old.n = did; t.items!.splice(item.q + 1, 0, fresh); } else t.items![item.q] = fresh;
+    });
+    if (did) jump(work.i + 1); else setWork({ edit: null, rest: null });
+    toast(`${x.name} swapped in`);
+  };
+  return (
+    <Sheet label="Change exercise" onClose={onClose} tall={every}>
+      {(close) => every ? <PickExercise p={s.p} used={used} title="Choose an exercise" onPick={replace} onClose={close} /> : (
+        <>
+          <div className="between"><h1 className="small">Change exercise</h1><Button label="Close" isIconOnly icon={<Icon icon="close" size="md" />} data-a="close" onClick={close} /></div>
+          <p className="soft">Instead of {item.x.name.toLowerCase()}:</p>
+          <Alternatives p={s.p} item={{ ...item, options }} workoutId={plan.id} all={items} onPick={free ? replace : undefined} onSwap={() => { close(); scrollTo(0, 0); }} />
+          {free && <Button className="gap" label="Choose any other exercise" width="100%" data-a="every" onClick={() => setEvery(true)} />}
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+function Elapsed({ work }: { work: Work }) {
+  const now = useNow(work.held == null);
+  return <span className="num">{clock(secondsOf(work, now))}</span>;
+}
+
 function Head({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]; plan: Plan }) {
-  const { i, day } = work, n = items.length;
+  const { i, key } = work, n = items.length, { done, total } = progressOf(s, key, items);
   const parts = [
     { name: 'Warm-up', done: (work.t.w?.length ?? 0) / warmList(s.p, plan.kind).length },
-    ...items.map((e) => ({ name: e.x.name, done: Math.min(1, doneCount(s, day, e) / e.n) })),
+    ...items.map((e) => ({ name: e.x.name, done: Math.min(1, doneCount(s, key, e) / e.n), skipped: work.skip.includes(e.x.id) })),
     { name: 'Cool-down', done: (work.t.c?.length ?? 0) / coolList(s.p, plan.kind).length },
-  ];
+  ] as { name: string; done: number; skipped?: boolean }[];
   return (
     <div className="gymhead glass">
       <Button label="Leave workout" isIconOnly icon={<Icon icon="close" size="md" />} data-a="exit" onClick={leave} />
-      <div className="steps">{parts.map((part, j) => <button key={j} data-go={j - 1} aria-label={part.name} aria-current={j - 1 === i ? 'step' : undefined} onClick={() => jump(j - 1)}><i style={{ '--f': `${part.done * 100}%` }} /></button>)}</div>
-      <span className="soft">{i < 0 ? 'Start' : i < n ? `${i + 1} of ${n}` : 'End'}</span>
+      <div>
+        <div className="steps">{parts.map((part, j) => <button key={j} data-go={j - 1} className={part.skipped ? 'skipped' : ''} aria-label={`${part.name}${part.skipped ? ', skipped' : ''}`} aria-current={j - 1 === i ? 'step' : undefined} onClick={() => jump(j - 1)}><i style={{ '--f': `${part.done * 100}%` }} /></button>)}</div>
+        <p className="soft">{i < 0 ? 'Warm-up' : i < n ? `Exercise ${i + 1} of ${n}` : 'Cool-down'}<span id="sofar">{done} of {total} sets</span></p>
+      </div>
+      <button className="time" data-a={work.held == null ? 'pause' : 'resume'} aria-label={work.held == null ? 'Pause workout' : 'Resume workout'} onClick={work.held == null ? pause : resume}><Elapsed work={work} /><svg viewBox="0 0 12 12" aria-hidden="true"><path d={work.held == null ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2 1l9 5-9 5z'} /></svg></button>
+    </div>
+  );
+}
+
+function Paused({ work }: { work: Work }) {
+  const left = work.rest ? Math.max(0, Math.ceil((work.rest.end - work.held!) / 1000)) : 0;
+  return (
+    <div className="narrow center paused">
+      <h1 id="xh" tabIndex={-1}>Paused</h1>
+      <p className="soft">{left ? `The clock and your rest are stopped. ${clock(left)} of rest is left.` : 'The clock is stopped.'}</p>
+      <Big label="Resume workout" data-a="resume" onClick={resume} />
+      <Big className="gap" variant="secondary" label="End workout" data-a="end" onClick={end} />
+      <Button label="Leave and come back later" variant="ghost" data-a="exit" onClick={leave} />
     </div>
   );
 }
 
 function Checklist({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]; plan: Plan }) {
-  const warm = work.i < 0, key = warm ? 'w' : 'c', first = items[0].x, ticked = work.t[key] ?? [];
+  const warm = work.i < 0, key = warm ? 'w' : 'c', first = items[0].x, ticked = work.t[key] ?? [], [adding, setAdding] = useState(false);
   const list = warm ? [...warmList(s.p, plan.kind), `Ramp-up sets of ${first.name.toLowerCase()}: ${first.bodyweight ? 'one easy set' : '40% × 8, 60% × 5, 80% × 3 of today’s weight'}`] : coolList(s.p, plan.kind);
   return (
     <div className="narrow">
-      <h1>{warm ? 'Warm up' : 'Cool down'}</h1>
+      <h1 id="xh" tabIndex={-1}>{warm ? 'Warm up' : 'Cool down'}</h1>
       <p className="soft">{warm ? `${warmTime(s.p)}. Get warm, then ramp up to your working weight.` : `${coolTime(s.p)}. Breathe slowly and ease into each stretch.`}</p>
       <div className="card list" style={{ margin: '16px 0' }}>
         {list.map((text, j) => <button key={text} className="tick" data-t={`${key},${j}`} aria-pressed={ticked.includes(j)} onClick={() => setWork({ t: { ...work.t, [key]: ticked.includes(j) ? ticked.filter((z) => z !== j) : [...ticked, j] } })}>{text}</button>)}
       </div>
       <Big label={warm ? `Start ${first.name.toLowerCase()}` : 'Finish workout'} data-go={work.i + 1} onClick={() => jump(work.i + 1)} />
+      {!warm && typeof work.key === 'string' && items.length < LIMITS.items && <div className="center"><Button label="Add another exercise" variant="ghost" data-a="more" onClick={() => setAdding(true)} /></div>}
+      {adding && <Sheet label="Add an exercise" onClose={() => setAdding(false)} tall>{(close) => <PickExercise p={s.p} used={items.map((e) => e.x.id)} title="Add an exercise" onClose={close} onPick={(x) => { editSession(work.key, (t) => { t.items!.push({ x: x.id, ...doseFor(s.p, x) }); }); jump(items.length); }} />}</Sheet>}
     </div>
   );
 }
 
 function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]; plan: Plan }) {
-  const { day, i } = work, { unit } = s.p, e = items[i], { x } = e, session = sessionOn(s, day), rows = session?.sets[x.id] ?? [];
-  const next = nextSet(s, day, e), set = work.edit ?? next, after = items[i + 1], resting = work.edit == null && work.rest;
+  const { key, i } = work, { unit } = s.p, e = items[i], { x } = e, session = sessionOn(s, key), rows = session?.sets[x.id] ?? [], [changing, setChanging] = useState(false);
+  const next = nextSet(s, key, e), set = work.edit ?? next, after = items[i + 1], resting = work.edit == null && work.rest;
   // The message goes away as soon as anything is typed.
   const [problem, setProblem] = useState<{ text: string; when: Work['d'] } | null>(null), error = problem?.when === work.d ? problem.text : '';
   const save = () => { const missing = log(); if (missing) { setProblem({ text: missing.text, when: work.d }); focusOn(`#in-${missing.field}`); } };
@@ -191,7 +290,7 @@ function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
   const effort = next < 0 && !x.hold && (
     <>
       <h2 className="gap">How many more reps could you have done?</h2>
-      <Choice label="Reps left" options={[['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4+']]} value={session?.rir[x.id]?.toString()} onPick={(v) => editSession(day, (t) => { t.rir[x.id] = Number(v); })} />
+      <Choice label="Reps left" options={[['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4+']]} value={session?.rir[x.id]?.toString()} onPick={(v) => editSession(key, (t) => { t.rir[x.id] = Number(v); })} />
     </>
   );
   const onward = <Big className="gap" label={after ? `Next: ${after.x.name.toLowerCase()}` : 'Go to cool-down'} data-go={i + 1} onClick={() => jump(i + 1)} />;
@@ -211,7 +310,7 @@ function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
               return <button key={j} data-set={j} className={r?.done ? 'on' : ''} aria-current={j === set && !work.rest ? 'true' : undefined} aria-label={`Set ${j + 1}${r?.done ? ', done, tap to edit' : ''}`} onClick={() => pickSet(j)}><small>Set {j + 1}</small>{r?.done ? `${r.w ? `${show(r.w, unit)} ×\u00a0` : ''}${r.r}` : '–'}</button>;
             })}
           </div>
-          {set === 0 && !work.rest && work.edit == null && <p className="tip">{target(s, day, e).why}</p>}
+          {set === 0 && !work.rest && work.edit == null && <p className="tip">{target(s, key, e).why}</p>}
           {resting ? (
             <><RestClock work={work} />{effort}{next < 0 ? onward : <Big className="gap" label={`Start set ${next + 1}`} data-a="lift" onClick={() => { setWork({ rest: null }); focusOn('[data-a=log]'); }} />}</>
           ) : !draft ? (
@@ -225,46 +324,75 @@ function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
               <Big className="gap" label={`${work.edit != null ? 'Update' : 'Log'} set ${set + 1}`} data-a="log" onClick={save} />
               {work.edit != null && rows[set]?.done && (
                 <div className="center">
-                  <Button label="Remove this set" variant="ghost" data-a="unlog" onClick={() => { editSession(day, (t) => { t.sets[x.id][set].done = false; }); setWork({ edit: null }); }} />
+                  <Button label="Remove this set" variant="ghost" data-a="unlog" onClick={() => { editSession(key, (t) => { t.sets[x.id][set].done = false; }); setWork({ edit: null }); }} />
                   <Button label="Cancel" variant="ghost" data-a="noedit" onClick={() => setWork({ edit: null })} />
                 </div>
               )}
             </>
           )}
+          {next >= 0 && work.edit == null && <div className="pair gap"><Button label="Skip exercise" data-a="skip" onClick={() => skip(x)} /><Button label="Change exercise" data-a="change" onClick={() => setChanging(true)} /></div>}
         </div>
-        <div className="stack">
-          <div className="card"><h2>How to do it</h2><HowTo x={x} /></div>
-          <div className="card"><h2>Machine busy?</h2><Alternatives p={s.p} item={e} workoutId={plan.id} all={items} onSwap={() => { if (innerWidth < 761) scrollTo(0, 0); }} /></div>
-        </div>
+        <div className="card"><h2>How to do it</h2><HowTo x={x} /></div>
       </div>
+      <div className="center gap"><Button label="End workout" variant="ghost" data-a="end" onClick={end} /></div>
+      {changing && <Change s={s} work={work} item={e} items={items} plan={plan} onClose={() => setChanging(false)} />}
     </>
   );
 }
 
-function Summary({ s, day, items }: { s: AppState; day: number; items: Item[] }) {
-  const t = sessionOn(s, day), did = items.filter((e) => doneCount(s, day, e)), sets = did.reduce((n, e) => n + doneCount(s, day, e), 0), { unit } = s.p;
+/** Offers to keep a free workout for another day, or to bring the saved one it came from up to date. */
+function Keep({ s, t }: { s: AppState; t: Session }) {
+  const [name, setName] = useState(t.name ?? ''), from = t.from ? s.p.custom[t.from] : undefined;
+  // Weights are left out: next time they come from what was lifted.
+  const plain = (list: CustomItem[]) => list.map(({ x, n, lo, hi, r }) => ({ x, n, lo, hi, r })), items = plain(t.items!);
+  if (from && JSON.stringify(plain(from.items)) === JSON.stringify(items)) return null;
+  const save = () => {
+    const id = from?.id ?? newId(), called = from?.name ?? (name.replace(/\s+/g, ' ').trim() || 'My workout');
+    editProfile((p) => { p.custom[id] = { ...(from && p.custom[id]), id, name: called, items }; });
+    editSession(t.id, (z) => { z.from = id; z.name = called; });
+    toast(`${called} ${from ? 'updated' : 'saved. Find it under Train any muscle'}`);
+  };
+  if (from) return <div className="card between keep"><p className="flush">You changed <b>{from.name}</b> along the way.</p><Button label="Keep the changes" data-a="keep" onClick={save} /></div>;
+  return (
+    <form className="card keep" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <label className="field"><span>Save this workout to use it again</span><input id="keepname" type="text" maxLength={LIMITS.name} value={name} placeholder="My workout" onChange={(e) => setName(e.target.value)} /></label>
+      <Button type="submit" label="Save workout" data-a="keep" />
+    </form>
+  );
+}
+
+function Summary({ s, work, items }: { s: AppState; work: Work; items: Item[] }) {
+  const { key } = work, t = sessionOn(s, key), did = items.filter((e) => doneCount(s, key, e)), sets = did.reduce((n, e) => n + doneCount(s, key, e), 0), { unit } = s.p;
   const bests = did.filter((e) => {
     const old = history(s, e.x.id).filter((z) => z !== t).flatMap((z) => doneSets(z, e.x.id)), score = (r: { w: number | null; r: number }) => (e.x.bodyweight ? r.r : oneRep(r));
     return old.length > 0 && Math.max(...doneSets(t, e.x.id).map(score)) > Math.max(...old.map(score));
   });
-  const next = nextDay(s.p, day), rest = next !== (day + 1) % 7, lifted = t ? volume(t) : 0;
+  const day = typeof key === 'number' ? key : today(), next = nextDay(s.p, day), rest = next !== (day + 1) % 7, lifted = t ? volume(t) : 0, time = Math.max(1, Math.round((t?.sec ?? 0) / 60));
+  const full = items.every((e) => doneCount(s, key, e) >= e.n), back = Math.max(0, items.findIndex((e) => nextSet(s, key, e) >= 0));
   return (
     <>
-      <div className="center lit"><Man muscles={[...new Set(did.flatMap((e) => musclesOf(e.x)))]} /></div>
-      <h1 className="center">{sets ? (did.length === items.length ? 'Workout complete' : 'Session saved') : 'No sets logged'}</h1>
+      {sets > 0 && <div className="lit"><Both p={s.p} ids={did.map((e) => e.x.id)} /></div>}
+      <h1 className="center" id="xh" tabIndex={-1}>{sets ? (full ? 'Workout complete' : 'Session saved') : 'No sets logged'}</h1>
       {sets ? (
         <>
-          <div className="nums center">
-            <div className="card"><span className="num">{sets}</span>sets</div>
+          <div className="nums four center">
+            <div className="card"><span className="num">{time}</span>{time === 1 ? 'minute' : 'minutes'}</div>
+            <div className="card"><span className="num">{sets}</span>{sets === 1 ? 'set' : 'sets'}</div>
             <div className="card"><span className="num"><CountUp to={Math.round(unit === 'lb' ? lifted * LB : lifted)} /></span>{unit} lifted</div>
             <div className="card"><span className="num">{bests.length}</span>{bests.length === 1 ? 'new best' : 'new bests'}</div>
           </div>
-          {bests.length > 0 && <div className="card" style={{ marginTop: 12 }}><b>New bests:</b> {bests.map((e) => e.x.name.toLowerCase()).join(', ')}</div>}
+          <ul className="card list results" aria-label="Exercises">
+            {items.map((e) => {
+              const n = doneCount(s, key, e);
+              return <li key={e.x.id} className={n ? '' : 'not'}><span><b>{e.x.name}</b><span className="soft">{t && n ? setsText(t, e.x.id, unit) : work.skip.includes(e.x.id) ? 'Skipped' : 'Not done'}{n && e.x.hold ? ' seconds' : ''}</span></span>{bests.includes(e) ? <span className="new">New best</span> : <span className="num">{n}/{e.n}</span>}</li>;
+            })}
+          </ul>
+          {t?.items && <Keep key={t.from} s={s} t={t} />}
           <p className="center gap">{rest ? `Tomorrow is a rest day. ${workoutOn(s.p, next)?.name} is next, on ${DAY_NAMES[next]}.` : `Eat, sleep, and come back for ${workoutOn(s.p, next)?.name}. Your next weights are set.`}</p>
         </>
       ) : <p className="center">Go back to any exercise to log a set.</p>}
       <Big label="Done" data-a="exit" onClick={leave} />
-      <div className="center"><Button label="Back to exercises" variant="ghost" data-go={items.length - 1} onClick={() => jump(items.length - 1)} /></div>
+      <div className="center"><Button label="Back to exercises" variant="ghost" data-go={back} onClick={() => jump(back)} /></div>
     </>
   );
 }
@@ -286,16 +414,18 @@ function useAwake(on: boolean) {
 
 export function Workout() {
   const s = useApp(), { work, sel } = useUi();
-  const day = work?.day ?? sel, plan = workoutOn(s.p, day), items = plan ? planOn(s, day) : [], n = items.length;
-  useAwake(!!work && work.i <= n);
+  const key = work?.key ?? sel, plan = workoutFor(s, key), items = plan ? planOn(s, key) : [], n = items.length;
+  useAwake(!!work && work.held == null && work.i <= n);
   // Opened from a link or after a reload, with nothing in progress.
-  useEffect(() => { if (!n) go('train'); else if (!work) begin(day); }, [n, work, day]);
+  useEffect(() => { if (!n) go('train'); else if (!work) begin(key); }, [n, work, key]);
   if (isBlocked(s.p)) return <section className="wrap" style={{ paddingTop: 16 }}><NeedsDoctor /></section>;
   if (!plan || !n || !work) return null;
-  const at = Math.min(work.i, n + 1), now = { ...work, i: at };
+  const at = Math.min(work.i, n + 1), now = { ...work, i: at }, held = work.held != null;
+  if (at > n) return <div className={`gym ${plan.tint} done`}><Summary s={s} work={now} items={items} /></div>;
   return (
-    <div className={`gym ${plan.tint}${at > n ? ' done' : ''}`} key={at}>
-      {at > n ? <Summary s={s} day={day} items={items} /> : <><Head s={s} work={now} items={items} plan={plan} />{at < 0 || at === n ? <Checklist s={s} work={now} items={items} plan={plan} /> : <Lift s={s} work={now} items={items} plan={plan} />}</>}
+    <div className={`gym ${plan.tint}`} key={held ? 'held' : at}>
+      <Head s={s} work={now} items={items} plan={plan} />
+      {held ? <Paused work={now} /> : at < 0 || at === n ? <Checklist s={s} work={now} items={items} plan={plan} /> : <Lift s={s} work={now} items={items} plan={plan} />}
     </div>
   );
 }

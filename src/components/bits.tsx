@@ -28,20 +28,22 @@ export const Tabs = ({ label, tabs, now }: { label: string; tabs: [string, strin
   </TabList>
 );
 
-export function Cues({ x }: { x: Exercise }) {
+/** The steps of an exercise. `plain` leaves the mistake to avoid for a list of its own. */
+export function Cues({ x, plain }: { x: Exercise; plain?: boolean }) {
   if (!x.cue) return <p className="soft">You added this exercise, so there are no instructions for it.</p>;
   return (
     <>
       <ol className="cue">{x.cue.split(/(?<=\.) (?=[A-Z])/).map((c) => <li key={c}>{c}</li>)}</ol>
-      <p><b>Avoid:</b> {x.avoid}</p>
+      {!plain && <p><b>Avoid:</b> {x.avoid}</p>}
     </>
   );
 }
 
-/** Other exercises for the same place in the workout, with a button to swap each one in. */
-export function Alternatives({ p, item, workoutId, all, onSwap }: { p: Profile; item: Item; workoutId: string; all: Item[]; onSwap?: () => void }) {
-  if (!item.options.length) return <p className="soft">No other exercise fits here. Edit the workout to choose any exercise.</p>;
+/** Other exercises for the same place in the workout, with a button to swap each one in. That changes the plan, unless `onPick` does something else. */
+export function Alternatives({ p, item, workoutId, all, onSwap, onPick }: { p: Profile; item: Item; workoutId: string; all: Item[]; onSwap?: () => void; onPick?: (x: Exercise) => void }) {
+  if (!item.options.length) return <p className="soft">No other exercise fits here.{!onPick && ' Edit the workout to choose any exercise.'}</p>;
   const swap = (x: Exercise) => {
+    if (onPick) { onPick(x); onSwap?.(); return; }
     editProfile((d) => {
       const custom = d.custom[workoutId];
       if (custom) custom.items[item.q].x = x.id;

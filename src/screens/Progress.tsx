@@ -6,7 +6,7 @@ import { LineChart } from '../components/Chart';
 import { CountUp } from '../components/CountUp';
 import { DAY_NAMES } from '../data/workouts';
 import { iso, monday, fromIso, shortDate, today } from '../logic/dates';
-import { countSets, doneSets, history, inWeek, isStalled, knownExercise, LB, live, sessionName, show, trend, volume } from '../logic/log';
+import { countSets, doneSets, history, inWeek, isStalled, knownExercise, LB, live, sessionName, setsText, trend, volume } from '../logic/log';
 import type { AppState, Session } from '../types';
 import { TRACK } from './BodyLog';
 import { deleteSession, go, setUi, useApp } from '../store';
@@ -53,14 +53,16 @@ export function Progress() {
     );
   const ids = [...new Set(sessions.flatMap((t) => Object.keys(t.sets).filter((k) => doneSets(t, k).length)))].filter((id) => knownExercise(s, id));
   const id = ids.includes(picked) ? picked : [...ids].sort((a, b) => history(s, b).length - history(s, a).length)[0], x = knownExercise(s, id)!;
-  const week = sessions.filter(inWeek), stalled = ids.filter((i) => isStalled(s, i));
+  const week = sessions.filter(inWeek), stalled = ids.filter((i) => isStalled(s, i)), extra = week.filter((t) => t.items).length;
+  /** The same exercises again, with the weights left to what was lifted since. */
+  const again = (t: Session) => { setUi({ make: { id: t.from && p.custom[t.from] ? t.from : null, name: sessionName(t), on: [], items: t.items!.filter((i) => !knownExercise(s, i.x)?.gone).map(({ x, n, lo, hi, r }) => ({ x, n, lo, hi, r })) } }); go('review'); };
   return (
     <div className="wrap stack">
       <h1>Your progress</h1>
       <Tabs label="Progress" tabs={TRACK} now="progress" />
       <Lifted s={s} />
       <div className="nums">
-        <div className="card"><span className="num">{new Set(week.map((t) => t.day)).size}/{p.days.length}</span>workouts this week</div>
+        <div className="card"><span className="num">{new Set(week.filter((t) => !t.items).map((t) => t.day)).size}/{p.days.length}</span>workouts this week{extra > 0 && `, and ${extra} of your own`}</div>
         <div className="card"><span className="num">{week.reduce((n, t) => n + countSets(t), 0)}</span>set{week.reduce((n, t) => n + countSets(t), 0) === 1 ? '' : 's'} this week</div>
         <div className="card"><span className="num">{sessions.length}</span>workouts in total</div>
       </div>
@@ -77,9 +79,9 @@ export function Progress() {
       <div className="card list">
         {sessions.slice(0, 60).map((t) => (
           <details className="past" key={t.id} data-h={t.id}>
-            <summary><span>{sessionName(t)}<br /><span className="soft">{shortDate(t.d)}, {countSets(t)} set{countSets(t) === 1 ? '' : 's'}</span></span></summary>
-            {Object.keys(t.sets).filter((k) => doneSets(t, k).length).map((k) => <div key={k} style={{ marginBottom: 8 }}><b>{knownExercise(s, k)?.name}</b><br /><span className="soft">{doneSets(t, k).map((r) => `${r.w ? `${show(r.w, p.unit)} × ` : ''}${r.r}`).join(', ')}</span></div>)}
-            <Button label="Delete workout" data-del={t.id} style={{ margin: '8px 0 16px' }} onClick={() => deleteSession(t)} />
+            <summary><span>{sessionName(t)}<br /><span className="soft">{shortDate(t.d)}, {countSets(t)} set{countSets(t) === 1 ? '' : 's'}{t.sec ? `, ${Math.max(1, Math.round(t.sec / 60))} min` : ''}</span></span></summary>
+            {Object.keys(t.sets).filter((k) => doneSets(t, k).length).map((k) => <div key={k} style={{ marginBottom: 8 }}><b>{knownExercise(s, k)?.name}</b><br /><span className="soft">{setsText(t, k, p.unit)}</span></div>)}
+            <div className="acts pastacts">{t.items && <Button label="Do it again" data-again={t.id} onClick={() => again(t)} />}<Button label="Delete workout" data-del={t.id} onClick={() => deleteSession(t)} /></div>
           </details>
         ))}
       </div>

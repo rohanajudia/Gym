@@ -38,7 +38,7 @@ export function useNow(on: boolean): number {
 
 /** Counts down out loud, and shows the time left on every other screen. */
 export function RestPill() {
-  const { work, view } = useUi(), end = work?.rest?.end ?? 0, now = useNow(end > 0);
+  const { work, view } = useUi(), held = work?.held ?? null, end = (held == null && work?.rest?.end) || 0, now = useNow(end > 0);
   const left = end ? Math.max(0, Math.ceil((end - now) / 1000)) : null;
   const [heard, setHeard] = useState<number | null>(null);
   useEffect(() => {
@@ -48,6 +48,6 @@ export function RestPill() {
     else if (left && left <= 3) chime.tick();
     setHeard(left);
   }, [left, heard]);
-  if (!work || left == null || view === 'workout') return null;
-  return <button id="pill" onClick={() => { setUi({ sel: work.day }); go('workout'); }}>{left ? `Rest ${clock(left)}. Back to workout` : 'Rest over. Back to workout'}</button>;
+  if (!work || view === 'workout' || (left == null && held == null)) return null;
+  return <button id="pill" onClick={() => { if (typeof work.key === 'number') setUi({ sel: work.key }); go('workout'); }}>{held != null ? 'Workout paused. Back to it' : left ? `Rest ${clock(left)}. Back to workout` : 'Rest over. Back to workout'}</button>;
 }

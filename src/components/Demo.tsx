@@ -1,16 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { ToggleButton } from '@astryxdesign/core/ToggleButton';
 import { bestFrame, drawMove, frameOf, hasDemo, repAt } from '../demo/draw';
 import type { Exercise } from '../types';
-import { musclesOf } from '../logic/plan';
 import { Cues } from './bits';
-import { Man } from './Body';
+import { One } from './Muscles';
 
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /** One frame of the exercise, used as a thumbnail. Exercises people add themselves show the muscle instead. */
-export const Still = ({ x: { id }, x }: { x: Exercise }) => (hasDemo(id) ? <svg className="fig" viewBox={frameOf(id)} aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawMove(id, bestFrame(id)) }} /> : <span className="fig own" aria-hidden="true"><Man muscles={musclesOf(x).slice(0, 1)} /></span>);
+export const Still = ({ x: { id }, x }: { x: Exercise }) => (hasDemo(id) ? <svg className="fig" viewBox={frameOf(id)} aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawMove(id, bestFrame(id)) }} /> : <span className="fig own" aria-hidden="true"><One x={x} /></span>);
 
 /** The exercise performed on a loop, with buttons to pause it and to look at the start or the end of a rep. */
 export function Demo({ x }: { x: Exercise }) {
@@ -32,7 +31,7 @@ export function Demo({ x }: { x: Exercise }) {
     frame = requestAnimationFrame(step);
     return () => { cancelAnimationFrame(frame); watch.disconnect(); };
   }, [show, x]);
-  if (!hasDemo(x.id)) return <div className="demo own"><Man muscles={musclesOf(x).slice(0, 1)} /></div>;
+  if (!hasDemo(x.id)) return null;
   return (
     <div className="demo">
       <svg ref={svg} className="fig" viewBox={frameOf(x.id)} role="img" aria-label={`${x.name}, shown by a figure with the ${x.muscle.toLowerCase()} lit`} />
@@ -47,11 +46,13 @@ export function Demo({ x }: { x: Exercise }) {
   );
 }
 
-/** Everything that explains one exercise: the demonstration, the steps and videos of it. */
+// If it can't be fetched, the steps are still there.
+const Anatomy = lazy(() => import('./Anatomy').catch(() => ({ default: Cues })));
+/** Everything that explains one exercise: the demonstration, its muscles and equipment, the steps, mistakes, safety and videos of it. */
 export const HowTo = ({ x }: { x: Exercise }) => (
   <>
     <Demo x={x} />
-    <Cues x={x} />
+    <Suspense fallback={<Cues x={x} />}><Anatomy x={x} /></Suspense>
     <a className="video" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`how to ${x.name} proper form`)}`} target="_blank" rel="noreferrer">Find a video on YouTube</a>
   </>
 );

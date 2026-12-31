@@ -1,7 +1,7 @@
 import { LIBRARY } from '../data/exercises';
 import { JOINT_NAMES, QUESTIONS } from '../data/questions';
 import { splitFor, TEMPLATES, TINT, COOL, WARM } from '../data/workouts';
-import type { AppState, CustomWorkout, Exercise, Item, Joint, Kind, Muscle, Profile, Ready, Slot, Tint } from '../types';
+import type { AppState, CustomItem, CustomWorkout, Exercise, Item, Joint, Kind, Muscle, Profile, Ready, Slot, Tint } from '../types';
 import { fromIso, monday } from './dates';
 
 /* ---------- about the person ---------- */
@@ -54,9 +54,9 @@ export interface Workout {
   custom?: CustomWorkout;
 }
 
-const PUSH: Muscle[] = ['Chest', 'Front delts', 'Side delts', 'Triceps'];
-const PULL: Muscle[] = ['Back', 'Rear delts', 'Biceps'];
-const LEGS: Muscle[] = ['Quads', 'Hamstrings', 'Glutes', 'Calves'];
+const PUSH: Muscle[] = ['Chest', 'Front delts', 'Side delts', 'Triceps', 'Serratus'];
+const PULL: Muscle[] = ['Back', 'Rear delts', 'Biceps', 'Traps', 'Rotator cuff', 'Lower back', 'Forearms'];
+const LEGS: Muscle[] = ['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Inner thighs', 'Outer hips', 'Hip flexors', 'Shins'];
 
 function kindOf(muscles: Muscle[]): Kind {
   const count = (group: Muscle[]) => muscles.filter((m) => group.includes(m)).length;
@@ -68,17 +68,19 @@ function kindOf(muscles: Muscle[]): Kind {
   return legs ? 'full' : 'upper';
 }
 
+/** Describes a list of exercises the person chose. */
+export function describe(p: Profile, custom: CustomWorkout): Workout {
+  const muscles = custom.items.map((i) => exercise(p, i.x)?.muscle).filter((m): m is Muscle => !!m);
+  const kind = kindOf(muscles), names = [...new Set(muscles)];
+  return {
+    id: custom.id, kind, tint: TINT[kind], name: custom.name, focus: TEMPLATES[custom.id] ? 'your version' : 'your workout',
+    muscles: names.length > 1 ? `${names[0]}, ${names.slice(1).join(', ').toLowerCase()}` : names[0] ?? '',
+    why: 'You built this one. The app still tracks each lift and suggests your next weight.', custom,
+  };
+}
 export function workoutById(p: Profile, id: string): Workout | null {
   const t = TEMPLATES[id], custom = p.custom[id];
-  if (custom) {
-    const muscles = custom.items.map((i) => exercise(p, i.x)?.muscle).filter((m): m is Muscle => !!m);
-    const kind = kindOf(muscles), names = [...new Set(muscles)];
-    return {
-      id, kind, tint: TINT[kind], name: custom.name, focus: t ? 'your version' : 'your workout',
-      muscles: names.length > 1 ? `${names[0]}, ${names.slice(1).join(', ').toLowerCase()}` : names[0] ?? '',
-      why: 'You built this one. The app still tracks each lift and suggests your next weight.', custom,
-    };
-  }
+  if (custom) return describe(p, custom);
   return t ? { id, kind: t.kind, tint: TINT[t.kind], name: t.name, focus: t.focus, muscles: t.muscles, why: t.why } : null;
 }
 
@@ -123,7 +125,7 @@ export function minutes(p: Profile, items: Item[]): number {
 }
 
 /** Reps and rest for the person's goal. "both" keeps the numbers written in the workout. */
-function aim(p: Profile, x: Exercise, slot: Slot, q: number, intermediate: boolean) {
+function aim(p: Profile, x: Exercise, slot: Omit<Slot, 'options'>, q: number, intermediate: boolean) {
   if (x.hold) return { lo: 20, hi: 45, r: slot.rest };
   let { lo, hi, rest: r } = slot;
   const loaded = x.compound && !x.bodyweight;
@@ -141,14 +143,18 @@ function aim(p: Profile, x: Exercise, slot: Slot, q: number, intermediate: boole
 
 const last = <T,>(list: T[], test: (x: T) => boolean) => [...list].reverse().find(test);
 
+/** Exercises to try last, because the answers say they are too hard for now. */
+export function tooHard(p: Profile): Set<string> {
+  const { a } = p, { intermediate } = levelOf(p), hard = new Set<string>();
+  if (Number(a.pull ?? 0) < 2) hard.add('pullup').add('chinup');
+  if (Number(a.push ?? 0) < 1) hard.add('pushup').add('dip').add('decpush').add('diamond');
+  if (!intermediate && !a.lifts?.includes('sq')) hard.add('squat').add('frontsq');
+  if (!intermediate && !a.lifts?.includes('rd')) hard.add('rdl').add('deadlift').add('goodmorning');
+  return hard;
+}
+
 function fromTemplate(p: Profile, id: string, week: number): Item[] {
-  const { a } = p, slots = TEMPLATES[id].slots, { intermediate } = levelOf(p), used = new Set<string>(), out: Item[] = [];
-  // Exercises to try last, because the answers say they are too hard for now.
-  const hard = new Set<string>();
-  if (Number(a.pull ?? 0) < 2) hard.add('pullup');
-  if (Number(a.push ?? 0) < 1) hard.add('pushup');
-  if (!intermediate && !a.lifts?.includes('sq')) hard.add('squat');
-  if (!intermediate && !a.lifts?.includes('rd')) hard.add('rdl');
+  const { a } = p, slots = TEMPLATES[id].slots, { intermediate } = levelOf(p), used = new Set<string>(), out: Item[] = [], hard = tooHard(p);
   slots.forEach((slot, q) => {
     const all = slot.options.map((o) => LIBRARY[o]);
     const fits = all.filter((x) => hasGear(p, x) && !irritates(p, x).length && !used.has(x.id));
@@ -174,19 +180,39 @@ function fromTemplate(p: Profile, id: string, week: number): Item[] {
   return out;
 }
 
-function fromCustom(p: Profile, w: CustomWorkout): Item[] {
-  const inUse = new Set(w.items.map((i) => i.x));
-  return w.items.flatMap((i, q) => {
+/** The exercises someone chose, with others that could take their place. */
+export function itemsOf(p: Profile, list: CustomItem[]): Item[] {
+  const inUse = new Set(list.map((i) => i.x));
+  return list.flatMap((i, q) => {
     const x = exercise(p, i.x);
     if (!x) return [];
     const options = Object.values(LIBRARY).filter((o) => o.muscle === x.muscle && o.compound === x.compound && !inUse.has(o.id) && hasGear(p, o) && !irritates(p, o).length).slice(0, 5);
-    return [{ q, x, n: i.n, lo: i.lo, hi: i.hi, r: i.r, options }];
+    return [{ ...i, q, x, options }];
   });
+}
+
+const SMALL: Muscle[] = ['Rotator cuff', 'Forearms', 'Shins', 'Calves', 'Serratus', 'Abs', 'Core', 'Inner thighs', 'Outer hips', 'Hip flexors'];
+/** For exercises that need their own numbers, whatever the goal. Seconds for the ones that are held. */
+const SPECIAL: Record<string, Omit<CustomItem, 'x'>> = { nordic: { n: 2, lo: 3, hi: 5, r: 120 }, copen: { n: 2, lo: 10, hi: 20, r: 75 }, farmer: { n: 3, lo: 30, hi: 45, r: 90 }, heelwalk: { n: 3, lo: 30, hi: 45, r: 45 } };
+/** The numbers the suggested workouts use for an exercise. Exercises in none of them get what suits their type. */
+function slotFor(x: Exercise): Omit<Slot, 'options'> {
+  for (const t of Object.values(TEMPLATES)) for (const slot of t.slots) if (slot.options.includes(x.id)) return slot;
+  if (x.id === 'deadlift') return { sets: 3, lo: 5, hi: 8, rest: 180 };
+  if (x.muscle === 'Rotator cuff') return { sets: 3, lo: 12, hi: 20, rest: 45 };
+  if (SMALL.includes(x.muscle)) return { sets: 3, lo: 12, hi: 15, rest: 60 };
+  if (x.compound) return x.bodyweight ? { sets: 3, lo: 6, hi: 12, rest: 120 } : { sets: 3, lo: x.gear === 'bar' ? 6 : 8, hi: 10, rest: x.gear === 'bar' ? 150 : 120 };
+  return { sets: 3, lo: 10, hi: 15, rest: 60 };
+}
+/** Sets, reps and rest to start from when someone adds an exercise, for their goal and level. The first lift of a workout can be heavier. */
+export function doseFor(p: Profile, x: Exercise, first = false): Omit<CustomItem, 'x'> {
+  if (SPECIAL[x.id]) return { ...SPECIAL[x.id] };
+  const { intermediate } = levelOf(p), slot = slotFor(x), n = intermediate ? slot.sets : x.compound ? Math.min(3, slot.sets) : Math.max(2, slot.sets - 1);
+  return { n, ...aim(p, x, slot, first ? 0 : 1, intermediate) };
 }
 
 export function buildWorkout(p: Profile, id: string, week = weekNo(p), ready: Ready = 'ok'): Item[] {
   const custom = p.custom[id];
-  const out = custom ? fromCustom(p, custom) : TEMPLATES[id] ? fromTemplate(p, id, week) : [];
+  const out = custom ? itemsOf(p, custom.items) : TEMPLATES[id] ? fromTemplate(p, id, week) : [];
   if (week === 8) out.forEach((e) => (e.n = Math.max(1, Math.ceil(e.n / 2))));
   else if (ready !== 'ok') out.forEach((e) => (e.n = Math.min(e.n, Math.max(2, e.n - 1))));
   return out;

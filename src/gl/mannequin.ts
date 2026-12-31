@@ -95,7 +95,7 @@ export function mannequin(canvas: HTMLCanvasElement, model: Model, o: MannequinO
   /** Zoomed in, the camera can travel over the body. Zoomed out, it returns to the middle. */
   const keep = () => { const free = 1 - 1 / want.zoom; want.zoom = clamp(want.zoom, 1, NEAREST); want.pitch = clamp(want.pitch, -0.5, 0.7); want.y = clamp(want.y, middle - free * middle * 0.98, middle + free * middle * 0.98); want.x = clamp(want.x, -free * 0.3, free * 0.3); };
   const tell = () => {
-    const now_: Side = Math.cos(want.yaw) >= 0 ? 'front' : 'back', was = Math.abs(Math.sin(want.yaw)) > 0.02 || want.zoom > 1.02 || Math.abs(want.pitch - home.pitch) > 0.02;
+    const now_: Side = Math.cos(want.yaw) >= 0 ? 'front' : 'back', was = Math.cos(want.yaw) < 0.9998 || want.zoom > 1.02 || Math.abs(want.pitch - home.pitch) > 0.02;
     if (now_ !== side || was !== moved) { side = now_; moved = was; o.onView(side, moved); }
     canvas.style.touchAction = want.zoom > 1.02 ? 'none' : 'pan-y';
   };
@@ -201,11 +201,23 @@ export function mannequin(canvas: HTMLCanvasElement, model: Model, o: MannequinO
     if (!fingers.size) start = null;
   };
   const out = (e: PointerEvent) => { if (e.pointerType === 'mouse' && !fingers.size) hover(null); };
-  // A plain wheel scrolls the page. Pinching a trackpad arrives as a wheel with the control key.
-  const wheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoomAt(Math.exp(-clamp(e.deltaY, -60, 60) * 0.01), e.clientX, e.clientY); };
+  // The wheel zooms, but never holds the page back: a page that is moving keeps moving, and zoomed out it scrolls on as usual.
+  // Pinching a trackpad arrives as a wheel with the control key.
+  let zoomed = -999, scrolled = -999;
+  const scroll = (e: Event) => { scrolled = e.timeStamp; };
+  const wheel = (e: WheelEvent) => {
+    const pinch = e.ctrlKey || e.metaKey, same = e.timeStamp - zoomed < 250, free = e.timeStamp - scrolled > 250;
+    if (!pinch && !same && !(free && (want.zoom > 1.02 || (e.deltaY < 0 && (scrollY < 2 || document.activeElement === canvas))))) return;
+    e.preventDefault();
+    zoomed = e.timeStamp;
+    zoomAt(Math.exp(-(pinch ? clamp(e.deltaY, -30, 30) * 0.01 : clamp(e.deltaY, -80, 80) * 0.0028)), e.clientX, e.clientY);
+  };
+  // Two fingers are for the figure. Without this, a pinch that drifts up or down would scroll the page.
+  const pinch = (e: TouchEvent) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); };
   const lost = (e: Event) => { e.preventDefault(); live = false; o.onLost(); };
-  const events: [string, (e: never) => void][] = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['pointerleave', out], ['wheel', wheel], ['webglcontextlost', lost]];
-  for (const [name, run] of events) canvas.addEventListener(name, run as EventListener, { passive: name !== 'wheel' && name !== 'webglcontextlost' });
+  const events: [string, (e: never) => void][] = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['pointerleave', out], ['wheel', wheel], ['touchmove', pinch], ['webglcontextlost', lost]];
+  for (const [name, run] of events) canvas.addEventListener(name, run as EventListener, { passive: name.startsWith('pointer') });
+  addEventListener('scroll', scroll, { passive: true });
   const size = new ResizeObserver(ask), watch = new IntersectionObserver(([e]) => { seen = e.isIntersecting; last = 0; ask(); });
   size.observe(canvas);
   watch.observe(canvas);
@@ -237,6 +249,7 @@ export function mannequin(canvas: HTMLCanvasElement, model: Model, o: MannequinO
       size.disconnect();
       watch.disconnect();
       for (const [name, run] of events) canvas.removeEventListener(name, run as EventListener);
+      removeEventListener('scroll', scroll);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
   };

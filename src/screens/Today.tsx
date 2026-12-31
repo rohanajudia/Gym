@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Barbell } from '../components/Barbell';
-import { Both } from '../components/Body';
 import { HowTo, Still } from '../components/Demo';
+import { Both } from '../components/Muscles';
 import { Alternatives, Big, Choice, NeedsDoctor, Points, Sheet } from '../components/bits';
 import { DAY_NAMES, shortDay } from '../data/workouts';
-import { today } from '../logic/dates';
-import { doneCount, planOn, sessionOn, show, streak, streakGoal, target } from '../logic/log';
-import { about, coolList, coolTime, dose, isBlocked, isSetUp, minutes, musclesOf, nextDay, titleOf, warmList, warmTime, weekNo, workoutOn } from '../logic/plan';
+import { iso, today } from '../logic/dates';
+import { doneCount, live, planOn, progressOf, sessionName, sessionOn, show, streak, streakGoal, target } from '../logic/log';
+import { about, coolList, coolTime, dose, isBlocked, isSetUp, minutes, nextDay, titleOf, warmList, warmTime, weekNo, workoutOn } from '../logic/plan';
+import figure from '../body/thumb.webp';
 import type { AppState, Item, Ready } from '../types';
 import { editSession, focusOn, go, setUi, useApp, useUi } from '../store';
 import { openEditor } from './Editor';
@@ -18,7 +19,7 @@ export function WeekBar({ s, sel }: { s: AppState; sel: number }) {
   return (
     <div className="strip" role="group" aria-label="Choose a day">
       {DAY_NAMES.map((name, d) => {
-        const w = workoutOn(s.p, d), items = w ? planOn(s, d) : [], total = items.reduce((t, e) => t + e.n, 0), done = items.reduce((t, e) => t + Math.min(e.n, doneCount(s, d, e)), 0), now = d === today(), full = total > 0 && done >= total;
+        const w = workoutOn(s.p, d), { done, total } = progressOf(s, d, w ? planOn(s, d) : []), now = d === today(), full = total > 0 && done >= total;
         return (
           <button key={d} className={`${w ? '' : 'free'}${now ? ' now' : ''}`} data-day={d} aria-pressed={d === sel} onClick={() => { setUi({ sel: d }); focusOn(`[data-day="${d}"]`); }}
             aria-label={`${name}${now ? ', today' : ''}: ${w ? `${titleOf(w)}, ${done} of ${total} sets done` : 'rest day'}`}>
@@ -88,13 +89,28 @@ function RestCards({ next }: { next: string }) {
   );
 }
 
+/** Workouts outside the plan that were started today. */
+function FreeToday({ s }: { s: AppState }) {
+  const { work } = useUi(), list = live(s).filter((t) => t.items && t.d === iso(new Date())).sort((a, b) => (a.id < b.id ? -1 : 1));
+  return list.map((t) => {
+    const { done, total } = progressOf(s, t.id, planOn(s, t.id)), over = done >= total, on = work?.key === t.id;
+    // One that was opened and left without a set is only shown while it is still in progress.
+    if (!done && !on) return null;
+    return (
+      <div className="card between free" key={t.id} data-free={t.id}>
+        <p className="flush"><b>{sessionName(t)}</b><br /><span className="soft">{over ? `Done, ${total} sets` : `${done} of ${total} sets done`}</span></p>
+        <Button label={`${over ? 'See' : 'Continue'} ${sessionName(t)}`} onClick={() => { begin(t.id); go('workout'); }}>{over ? 'See it' : 'Continue'}</Button>
+      </div>
+    );
+  });
+}
+
 export function Today() {
   const s = useApp(), { sel } = useUi(), [open, setOpen] = useState<number | null>(null), swipe = useSwipe(sel);
   const { p } = s;
   if (isBlocked(p)) return <section className="wrap"><NeedsDoctor /></section>;
   const w = workoutOn(p, sel), items = w ? planOn(s, sel) : [], week = weekNo(p), weeks = streak(s), next = nextDay(p, sel);
-  const total = items.reduce((t, e) => t + e.n, 0), done = items.reduce((t, e) => t + Math.min(e.n, doneCount(s, sel, e)), 0);
-  const ready: Ready = sessionOn(s, sel)?.ready ?? 'ok', muscles = [...new Set(items.flatMap((e) => musclesOf(e.x)))];
+  const { done, total } = progressOf(s, sel, items), ready: Ready = sessionOn(s, sel)?.ready ?? 'ok';
   const name = w?.name ?? 'Rest day', focus = w?.focus ?? 'No gym';
   return (
     <div className="wrap stack">
@@ -119,6 +135,8 @@ export function Today() {
           )}
         </div>
       </section>
+      <FreeToday s={s} />
+      <a className="card anymuscle" href="#custom" data-a="custom"><img src={figure} width="72" height="96" alt="" loading="lazy" /><span><b>Train any muscle</b><span className="soft">Pick muscles on a 3D body and build a workout from them, on any day.</span></span></a>
       {weeks > 0 && <div className="card streak"><span className="num">{weeks}</span><span><b>week{weeks > 1 ? 's' : ''} in a row</b><br /><span className="soft">with {streakGoal(s)} or more workouts</span></span></div>}
       {!w ? <RestCards next={DAY_NAMES[next]} /> : (
         <div className="duo">
@@ -133,7 +151,7 @@ export function Today() {
               {ready === 'sore' && <p className="after">One set is removed from the longer exercises. If soreness still changes how you move after the warm-up, train another day.</p>}
               {ready === 'pain' && <p className="after"><b>Don’t train through joint pain.</b> Swap to a pain-free lift, keep it light, or stop. See a professional if it is sharp, swollen or lasts over 2 weeks.</p>}
             </div>
-            <div className="card worked"><div><h2>Muscles today</h2><p className="flush">{w.muscles}</p></div><Both muscles={muscles} /></div>
+            <div className="card worked"><div><h2>Muscles today</h2><p className="flush">{w.muscles}</p></div><Both p={p} ids={items.map((e) => e.x.id)} /></div>
             <div className="card"><h2>Why this order?</h2><p className="flush">{w.why}</p></div>
             <div className="card">
               <h2>Warm up, then cool down</h2>

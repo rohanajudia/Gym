@@ -7,7 +7,7 @@ import { about, irritates, irritatesText } from '../logic/plan';
 import type { Exercise, Muscle } from '../types';
 import { useApp } from '../store';
 
-const GROUPS: [string, Muscle[]][] = [['Chest', ['Chest']], ['Back', ['Back']], ['Shoulders', ['Front delts', 'Side delts', 'Rear delts']], ['Arms', ['Biceps', 'Triceps']], ['Legs', ['Quads', 'Hamstrings', 'Glutes', 'Calves']], ['Abs', ['Abs', 'Core']]];
+const GROUPS: [string, Muscle[]][] = [['Chest', ['Chest', 'Serratus']], ['Back', ['Back', 'Traps', 'Lower back']], ['Shoulders', ['Front delts', 'Side delts', 'Rear delts', 'Rotator cuff']], ['Arms', ['Biceps', 'Triceps', 'Forearms']], ['Core', ['Abs', 'Core']], ['Hips', ['Glutes', 'Outer hips', 'Inner thighs', 'Hip flexors']], ['Legs', ['Quads', 'Hamstrings', 'Calves', 'Shins']]];
 export const LEARN: [string, string][] = [['library', 'Exercises'], ['guide', 'Training guide']];
 
 export function Library() {

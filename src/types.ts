@@ -1,3 +1,5 @@
+import type { Region } from './data/regions';
+
 export type Joint = 's' | 'e' | 'b' | 'k' | 'h';
 export type Gear = 'bar' | 'db' | 'cab' | 'mac' | 'leg' | 'bw' | 'pub';
 export type Muscle =
@@ -51,12 +53,19 @@ export interface CustomItem {
   lo: number;
   hi: number;
   r: number;
+  /** Weight in kg they planned, and when. Once the exercise has been trained again, the app's own suggestion takes over. */
+  w?: number;
+  at?: number;
 }
 export interface CustomWorkout {
   id: string;
   name: string;
   items: CustomItem[];
+  /** The muscles chosen on the figure. */
+  muscles?: Region[];
 }
+/** What a workout in progress belongs to: a weekday of the plan, 0 is Monday, or the id of a session outside it. */
+export type Key = number | string;
 
 /** One exercise in a finished plan, ready to train. */
 export interface Item {
@@ -68,6 +77,8 @@ export interface Item {
   hi: number;
   r: number;
   options: Exercise[];
+  w?: number;
+  at?: number;
 }
 
 export type Goal = 'both' | 'muscle' | 'strength' | 'fit';
@@ -135,6 +146,11 @@ export interface Session {
   /** Name and colour of the workout on the day it was logged. Older sessions have none. */
   name?: string;
   tint?: Tint;
+  /** The exercises of a workout outside the weekly plan, and the saved workout it came from. */
+  items?: CustomItem[];
+  from?: string;
+  /** Seconds trained, without the pauses. */
+  sec?: number;
   del?: boolean;
   u: number;
 }

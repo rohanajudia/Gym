@@ -1,8 +1,8 @@
-import type { AppState, Exercise, Item, Session, SetRow, Tint, Unit } from '../types';
+import type { AppState, CustomItem, Exercise, Item, Key, Session, SetRow, Tint, Unit } from '../types';
 import { CLASSIC, TEMPLATES, TINT } from '../data/workouts';
 import { LIBRARY } from '../data/exercises';
-import { fromIso, iso, monday, thisWeek } from './dates';
-import { planFor, repsLeft, titleOf, weekNo, workoutOn } from './plan';
+import { fromIso, iso, monday, thisWeek, today } from './dates';
+import { describe, itemsOf, planFor, repsLeft, titleOf, weekNo, workoutOn, type Workout } from './plan';
 
 /* ---------- units ---------- */
 
@@ -19,19 +19,31 @@ const roundTo = (kg: number, step: number, unit: Unit) => (unit === 'lb' ? (Math
 
 export const live = (s: AppState) => Object.values(s.s).filter((t) => !t.del);
 export const inWeek = (t: Session) => iso(monday(fromIso(t.d))) === thisWeek();
-/** This week's session for a day of the plan. */
-export const sessionOn = (s: AppState, day: number): Session | undefined =>
-  live(s).filter((t) => t.day === day && inWeek(t)).sort((a, b) => (b.d < a.d ? -1 : 1))[0];
+/** A session outside the plan by its id, or this week's session for a day of the plan. */
+export const sessionOn = (s: AppState, key: Key): Session | undefined => {
+  if (typeof key === 'string') return s.s[key]?.del ? undefined : s.s[key];
+  return live(s).filter((t) => !t.items && t.day === key && inWeek(t)).sort((a, b) => (b.d < a.d ? -1 : 1))[0];
+};
 
 type DoneSet = SetRow & { r: number };
 export const doneSets = (t: Session | undefined, id: string) => (t?.sets[id] ?? []).filter((r): r is DoneSet => !!r?.done && !!r.r);
 export const countSets = (t: Session) => Object.keys(t.sets).reduce((n, k) => n + doneSets(t, k).length, 0);
-export const history = (s: AppState, id: string) => live(s).filter((t) => doneSets(t, id).length).sort((a, b) => (a.d < b.d ? -1 : 1));
-export const planOn = (s: AppState, day: number): Item[] => planFor(s.p, day, weekNo(s.p), sessionOn(s, day)?.ready ?? 'ok');
-export const doneCount = (s: AppState, day: number, e: Item) => doneSets(sessionOn(s, day), e.x.id).length;
+export const history = (s: AppState, id: string) => live(s).filter((t) => doneSets(t, id).length).sort((a, b) => (a.d === b.d ? a.u - b.u : a.d < b.d ? -1 : 1));
+export const planOn = (s: AppState, key: Key): Item[] => (typeof key === 'string' ? itemsOf(s.p, sessionOn(s, key)?.items ?? []) : planFor(s.p, key, weekNo(s.p), sessionOn(s, key)?.ready ?? 'ok'));
+/** What the workout is called, and its kind and colour. */
+export function workoutFor(s: AppState, key: Key): Workout | null {
+  if (typeof key === 'number') return workoutOn(s.p, key);
+  const t = sessionOn(s, key);
+  return t?.items ? describe(s.p, { id: t.id, name: sessionName(t), items: t.items }) : null;
+}
+export const doneCount = (s: AppState, key: Key, e: Item) => doneSets(sessionOn(s, key), e.x.id).length;
+/** Sets done and sets planned. Extra sets don't make up for missing ones. */
+export function progressOf(s: AppState, key: Key, items: Item[]) {
+  return { done: items.reduce((n, e) => n + Math.min(e.n, doneCount(s, key, e)), 0), total: items.reduce((n, e) => n + e.n, 0) };
+}
 /** The first set still to do, or -1. */
-export function nextSet(s: AppState, day: number, e: Item): number {
-  const rows = sessionOn(s, day)?.sets[e.x.id] ?? [];
+export function nextSet(s: AppState, key: Key, e: Item): number {
+  const rows = sessionOn(s, key)?.sets[e.x.id] ?? [];
   for (let i = 0; i < e.n; i++) if (!rows[i]?.done) return i;
   return -1;
 }
@@ -39,6 +51,11 @@ export function nextSet(s: AppState, day: number, e: Item): number {
 export function newSession(s: AppState, day: number): Session {
   const d = iso(new Date()), w = workoutOn(s.p, day);
   return { id: `${d}-${day}`, d, day, wk: weekNo(s.p), ready: 'ok', sets: {}, rir: {}, u: 0, ...(w && { name: titleOf(w), tint: w.tint }) };
+}
+/** A workout that belongs to no day of the plan. It carries its own list of exercises. */
+export function freeSession(s: AppState, name: string, items: CustomItem[], from?: string): Session {
+  const now = new Date(), d = iso(now);
+  return { id: `${d}-x${now.getTime().toString(36)}`, d, day: today(), wk: weekNo(s.p), ready: 'ok', sets: {}, rir: {}, u: 0, name, tint: describe(s.p, { id: '', name, items }).tint, items, ...(from && { from }) };
 }
 /** Older sessions did not store a name: they always followed the fixed six-day week. */
 export const sessionName = (t: Session) => t.name ?? titleOf({ ...TEMPLATES[CLASSIC[t.day] ?? 'pushA'], tint: 'push' });
@@ -51,9 +68,18 @@ export interface Target {
   r: number;
   why: string;
 }
+/** The sets of an exercise in words, such as "60 × 8, 60 × 7". */
+export const setsText = (t: Session, id: string, unit: Unit) => doneSets(t, id).map((r) => `${r.w ? `${show(r.w, unit)} × ` : ''}${r.r}`).join(', ');
+/** The weight someone planned, unless they have trained the exercise since. From then on the log knows better. */
+export const planned = (e: { w?: number; at?: number }, past: Session[]): number | null => (e.w != null && !past.some((t) => t.u > (e.at ?? 0)) ? e.w : null);
 /** Weight in kg and reps to aim for, worked out from the last session, with the reason. */
-export function target(s: AppState, day: number, e: Item): Target {
-  const { unit } = s.p, week = weekNo(s.p), now = sessionOn(s, day), id = e.x.id, h = history(s, id).filter((t) => t !== now && t.wk !== 8);
+export function target(s: AppState, key: Key, e: Item): Target {
+  const { unit } = s.p, week = weekNo(s.p), now = sessionOn(s, key), id = e.x.id, all = history(s, id).filter((t) => t !== now), h = all.filter((t) => t.wk !== 8);
+  const mine = planned(e, all);
+  if (mine != null) {
+    const before = all[all.length - 1];
+    return { w: mine, r: e.lo, why: `You planned ${show(mine, unit)} ${unit}.${before ? ` Last time: ${setsText(before, id, unit)}.` : ''}` };
+  }
   if (!h.length)
     return { w: null, r: e.lo, why: e.x.bodyweight ? `First time: stop with ${repsLeft(s.p, week)} good ${e.x.hold ? 'seconds' : 'reps'} left.` : `First time: pick a weight you could lift about ${e.hi + 3} times, then stop at ${e.hi}.` };
   const t = h[h.length - 1], d = doneSets(t, id), lbs = unit === 'lb';
@@ -95,8 +121,9 @@ export function isStalled(s: AppState, id: string): boolean {
 export const streakGoal = (s: AppState) => Math.min(3, s.p.days.length);
 /** Weeks in a row with enough different workouts. The current week can only add to it. */
 export function streak(s: AppState): number {
-  const weeks: Record<string, Set<number>> = {};
-  for (const t of live(s)) if (countSets(t)) (weeks[iso(monday(fromIso(t.d)))] ??= new Set()).add(t.day);
+  const weeks: Record<string, Set<Key>> = {};
+  // Workouts outside the plan count once a day, however many there are.
+  for (const t of live(s)) if (countSets(t)) (weeks[iso(monday(fromIso(t.d)))] ??= new Set()).add(t.items ? t.d : t.day);
   const m = monday(new Date()), enough = () => (weeks[iso(m)]?.size ?? 0) >= streakGoal(s);
   let n = enough() ? 1 : 0;
   m.setDate(m.getDate() - 7);

@@ -1,7 +1,9 @@
-import { useEffect, type FC } from 'react';
+import { lazy, Suspense, useEffect, type FC } from 'react';
+import { Button } from '@astryxdesign/core/Button';
 import { Toast } from './components/bits';
 import { useReminders } from './components/Reminders';
 import { RestPill } from './components/timer';
+import { workoutFor } from './logic/log';
 import { tintOn } from './logic/plan';
 import { BodyLog } from './screens/BodyLog';
 import { Editor } from './screens/Editor';
@@ -14,7 +16,12 @@ import { Today } from './screens/Today';
 import { Workout } from './screens/Workout';
 import { go, useApp, useUi, type View } from './store';
 
-const SCREENS: Record<View, FC> = { assess: Setup, train: Today, week: Plan, progress: Progress, body: BodyLog, library: Library, guide: Guide, workout: Workout, edit: Editor };
+const Missing = () => <section className="wrap"><h1>No connection</h1><p>This screen is fetched the first time it opens. Connect once and it works without the internet after that.</p><Button label="Try again" onClick={() => location.reload()} /></section>;
+// The body, its exercises and the screens around it are only fetched by people who open them.
+const Custom = lazy(() => import('./screens/Custom').then((m) => ({ default: m.Custom }), () => ({ default: Missing })));
+const Review = lazy(() => import('./screens/Review').then((m) => ({ default: m.Review }), () => ({ default: Missing })));
+
+const SCREENS: Record<View, FC> = { assess: Setup, train: Today, week: Plan, custom: Custom, review: Review, progress: Progress, body: BodyLog, library: Library, guide: Guide, workout: Workout, edit: Editor };
 const NAV: [View, string, string][] = [
   ['train', 'Today', 'M2 12h20M6 7v10M18 7v10M9.5 5v14M14.5 5v14'],
   ['week', 'Plan', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
@@ -24,11 +31,11 @@ const NAV: [View, string, string][] = [
 ];
 
 export function App() {
-  const { view, step, sel, work } = useUi(), { p } = useApp(), Screen = SCREENS[view];
-  const focus = view === 'workout' || view === 'edit' || (view === 'assess' && step != null);
-  const tab = view === 'body' ? 'progress' : view === 'guide' ? 'library' : view;
+  const { view, step, sel, work } = useUi(), s = useApp(), { p } = s, Screen = SCREENS[view];
+  const focus = view === 'workout' || view === 'edit' || view === 'review' || (view === 'assess' && step != null);
+  const tab = view === 'body' ? 'progress' : view === 'guide' ? 'library' : view === 'custom' ? 'week' : view;
   useReminders();
-  const tint = view === 'assess' && step != null ? 'push' : tintOn(p, view === 'workout' && work ? work.day : sel);
+  const tint = view === 'custom' || view === 'review' || (view === 'assess' && step != null) ? 'push' : view === 'workout' && work ? workoutFor(s, work.key)?.tint ?? 'push' : tintOn(p, sel);
   useEffect(() => { document.body.className = `${tint}${focus ? ' focus' : ''}`; }, [tint, focus]);
   return (
     <>
@@ -40,7 +47,7 @@ export function App() {
           ))}
         </nav>
       </header>
-      <main id="main" className="in"><Screen key={view} /></main>
+      <main id="main" className="in"><Suspense fallback={<div className="wrap waiting" aria-busy="true" />}><Screen key={view} /></Suspense></main>
       <footer id="foot"><div className="wrap">Saved on this phone. General guidance for healthy adults, not medical advice. Stop for sharp pain, chest pain, dizziness or faintness and get it checked.</div></footer>
       <Toast />
       <RestPill />

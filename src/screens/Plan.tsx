@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { Choice, NeedsDoctor, Points } from '../components/bits';
+import { Choice, NeedsDoctor, Points, Tabs } from '../components/bits';
 import { DayPicker } from '../components/DayPicker';
 import { GOALS } from '../data/questions';
 import { DAY_NAMES, PART_IDS, splitFor, TEMPLATES } from '../data/workouts';
@@ -10,6 +10,7 @@ import type { Goal, Profile, Style } from '../types';
 import { editProfile, go, setUi, toast, useApp } from '../store';
 import { newWorkout, openEditor } from './Editor';
 
+export const PLAN_TABS: [string, string][] = [['week', 'Your week'], ['custom', 'Train any muscle']];
 const EFFORT = [40, 40, 58, 58, 58, 78, 78, 24];
 const effortText = (w: number) => (w === 8 ? 'Deload: half the sets and about 10% less weight.' : w < 3 ? 'Learn the weights. Stop well short of failure.' : w < 6 ? 'Push a little closer to your limit.' : 'The hardest weeks. Keep every rep clean.');
 const MAIN = ['Chest', 'Back', 'Shoulders', 'Quads', 'Hamstrings', 'Glutes'];
@@ -69,6 +70,7 @@ export function Plan() {
   return (
     <div className="wrap stack">
       <h1>Your week</h1>
+      <Tabs label="Plan" tabs={PLAN_TABS} now="week" />
       <Settings p={p} />
       <div className="card list">{DAY_NAMES.map((_, d) => <Day key={d} p={p} day={d} week={week} />)}</div>
       <div className="acts"><Button label="Build a new workout" data-a="new" onClick={() => newWorkout(null)} /><Button label="Copy the plan as text" data-a="copy" onClick={copy} /></div>

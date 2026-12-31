@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { Icon } from '@astryxdesign/core/Icon';
-import { Big, Choice, NumberBox, Sheet } from '../components/bits';
-import { LIBRARY } from '../data/exercises';
+import { ItemList, newId, Picker, tidy } from '../components/ItemList';
+import { Big } from '../components/bits';
 import { TEMPLATES } from '../data/workouts';
-import { about, buildWorkout, exercise, irritates, irritatesText, minutes, range, workoutIdOn } from '../logic/plan';
-import { KINDS, LIMITS, MUSCLES, ownExercise } from '../logic/saved';
-import type { CustomItem, CustomWorkout, Exercise, Gear, Muscle, Profile } from '../types';
-import { editProfile, getApp, go, hideToast, setUi, toast, useApp, useUi, type View } from '../store';
+import { buildWorkout, doseFor, minutes, workoutIdOn } from '../logic/plan';
+import { LIMITS } from '../logic/saved';
+import type { CustomItem, CustomWorkout, Profile } from '../types';
+import { blankMake, editProfile, getUi, go, hideToast, setUi, toast, useApp, useUi, type View } from '../store';
 
-const newId = () => `own-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
 export function openEditor(id: string, day: number, back: View) { hideToast(); setUi({ edit: { id, day, back } }); go('edit'); }
-/** day is null when the workout is only being saved for later. */
-export const newWorkout = (day: number | null) => openEditor(newId(), day ?? -1, 'week');
-
-const starting = (x: Exercise): CustomItem => (x.hold ? { x: x.id, n: 3, lo: 20, hi: 45, r: 60 } : x.compound ? { x: x.id, n: 3, lo: 8, hi: 10, r: 120 } : { x: x.id, n: 3, lo: 10, hi: 15, r: 60 });
+/** A new workout for a day is a plain list. One for later starts on the body, where there is room to choose. */
+export function newWorkout(day: number | null) {
+  if (day != null) return openEditor(newId(), day, 'week');
+  if (getUi().make.id) setUi({ make: blankMake });
+  go('custom');
+}
 
 /** The workout as it stands today, as an editable list. */
 function load(p: Profile, id: string): CustomWorkout {
@@ -24,102 +24,11 @@ function load(p: Profile, id: string): CustomWorkout {
   return { id, name: t?.name ?? '', items: t ? buildWorkout(p, id, 4).map((e) => ({ x: e.x.id, n: e.n, lo: e.lo, hi: e.hi, r: e.r })) : [] };
 }
 
-/* ---------- choosing or creating an exercise ---------- */
-
-function CreateExercise({ name: typed, onCreate, onBack }: { name: string; onCreate: (x: Exercise) => void; onBack: () => void }) {
-  const [name, setName] = useState(typed), [muscle, setMuscle] = useState<Muscle>('Chest'), [gear, setGear] = useState<Gear>('db'), [how, setHow] = useState<'one' | 'many' | 'hold'>('many');
-  const clean = name.replace(/\s+/g, ' ').trim();
-  const p = getApp().p, taken = [...Object.values(LIBRARY), ...Object.values(p.own).filter((x) => !x.gone)].some((x) => x.name.toLowerCase() === clean.toLowerCase());
-  return (
-    <form className="stack" onSubmit={(e) => { e.preventDefault(); if (clean && !taken) onCreate(ownExercise(newId(), clean, muscle, gear, how === 'many', how === 'hold')); }}>
-      <h1 className="small">New exercise</h1>
-      <label className="field"><span>Name</span><input id="xname" type="text" maxLength={LIMITS.exercise} value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
-      {taken && <p role="alert" className="flush">You already have an exercise with this name.</p>}
-      <label className="field"><span>Main muscle</span><select value={muscle} onChange={(e) => setMuscle(e.target.value as Muscle)}>{MUSCLES.map((m) => <option key={m}>{m}</option>)}</select></label>
-      <label className="field"><span>Equipment</span><select value={gear} onChange={(e) => setGear(e.target.value as Gear)}>{KINDS.map(([g, , label]) => <option key={g} value={g}>{label}</option>)}</select></label>
-      <div><p className="label">Type</p><Choice label="Type" options={[['many', 'Several joints'], ['one', 'One joint'], ['hold', 'Timed hold']]} value={how} onPick={setHow} /></div>
-      <Big type="submit" label="Add to workout" data-a="create" isDisabled={!clean || taken} />
-      <div className="center"><Button label="Back to the list" variant="ghost" onClick={onBack} /></div>
-    </form>
-  );
-}
-
-function Picker({ p, used, onPick, onClose }: { p: Profile; used: string[]; onPick: (x: Exercise) => void; onClose: () => void }) {
-  const [find, setFind] = useState(''), [muscle, setMuscle] = useState(''), [making, setMaking] = useState(false);
-  const words = find.toLowerCase().split(/\s+/).filter(Boolean);
-  const own = Object.values(p.own).filter((x) => !x.gone);
-  const list = [...own, ...Object.values(LIBRARY)].filter((x) => (!muscle || x.muscle === muscle) && words.every((w) => `${x.name} ${x.muscle} ${x.kind}`.toLowerCase().includes(w)));
-  const remove = (x: Exercise) => {
-    const before = p;
-    editProfile((d) => {
-      d.own[x.id].gone = true;
-      for (const c of Object.values(d.custom)) { c.items = c.items.filter((i) => i.x !== x.id); if (!c.items.length) { delete d.custom[c.id]; for (const k in d.put) if (d.put[k] === c.id && !TEMPLATES[c.id]) delete d.put[k]; } }
-    });
-    toast(`${x.name} deleted. Logged sets are kept.`, { label: 'Undo', run: () => editProfile((d) => { d.own = before.own; d.custom = before.custom; d.put = before.put; }) });
-  };
-  return (
-    <Sheet label="Add an exercise" onClose={onClose} tall>
-      {(close) => making ? <CreateExercise name={find} onCreate={(x) => { editProfile((d) => { d.own[x.id] = x; }); onPick(x); close(); }} onBack={() => setMaking(false)} /> : (
-        <>
-          <div className="between"><h1 className="small">Add an exercise</h1><Button label="Close" isIconOnly icon={<Icon icon="close" size="md" />} data-a="close" onClick={close} /></div>
-          <div className="find">
-            <input id="find" type="search" aria-label="Search exercises" placeholder="Search" value={find} onChange={(e) => setFind(e.target.value)} />
-            <select aria-label="Muscle" value={muscle} onChange={(e) => setMuscle(e.target.value)}><option value="">All muscles</option>{MUSCLES.map((m) => <option key={m}>{m}</option>)}</select>
-          </div>
-          <Button label="Create your own exercise" width="100%" data-a="make" onClick={() => setMaking(true)} />
-          <div className="picks">
-            {list.map((x) => {
-              const hurts = irritates(p, x), has = used.includes(x.id);
-              return (
-                <div className="pick" key={x.id}>
-                  <button className="row" data-add={x.id} disabled={has} onClick={() => { onPick(x); close(); }}><span><b>{x.name}</b><span className="soft">{has ? 'Already in this workout' : hurts.length ? irritatesText(hurts) : about(x)}</span></span>{!has && <span className="num" aria-hidden="true">+</span>}</button>
-                  {p.own[x.id] && !has && <Button label={`Delete ${x.name}`} variant="ghost" onClick={() => remove(x)}>Delete</Button>}
-                </div>
-              );
-            })}
-            {!list.length && <p className="soft" style={{ padding: '16px 0' }}>No exercise matches. You can create it above.</p>}
-          </div>
-        </>
-      )}
-    </Sheet>
-  );
-}
-
-/* ---------- the editor ---------- */
-
-function Line({ p, item, at, count, open, onOpen, onChange, onMove, onRemove }: { p: Profile; item: CustomItem; at: number; count: number; open: boolean; onOpen: () => void; onChange: (c: Partial<CustomItem>) => void; onMove: (by: 1 | -1) => void; onRemove: () => void }) {
-  const x = exercise(p, item.x);
-  if (!x) return null;
-  const hurts = irritates(p, x), max = x.hold ? LIMITS.seconds : LIMITS.reps, unit = x.hold ? 's' : 'reps';
-  const box = (label: string, value: number, top: number, set: (v: number) => void) => <label className="mini"><span>{label}</span><NumberBox label={`${x.name}: ${label}`} value={value} onValue={(v) => { if (v) set(Math.min(top, Math.round(v))); }} /></label>;
-  return (
-    <li className="item">
-      <div className="itemhead">
-        <button className="name" aria-expanded={open} data-item={x.id} onClick={onOpen}><b>{x.name}</b><span className="soft">{item.n} × {range({ lo: Math.min(item.lo, item.hi), hi: Math.max(item.lo, item.hi) })} {unit}, rest {item.r} s</span></button>
-        <Button label={`Move ${x.name} up`} isIconOnly icon={<Icon icon="arrowUp" size="md" />} data-up={x.id} isDisabled={!at} onClick={() => onMove(-1)} />
-        <Button label={`Move ${x.name} down`} isIconOnly icon={<Icon icon="arrowDown" size="md" />} data-down={x.id} isDisabled={at === count - 1} onClick={() => onMove(1)} />
-      </div>
-      {hurts.length > 0 && <p className="soft warn">{irritatesText(hurts)}.</p>}
-      {open && (
-        <div className="itembody">
-          <div className="minis">
-            {box('Sets', item.n, LIMITS.sets, (n) => onChange({ n }))}
-            {box(x.hold ? 'From, seconds' : 'Reps from', item.lo, max, (lo) => onChange({ lo }))}
-            {box(x.hold ? 'To, seconds' : 'Reps to', item.hi, max, (hi) => onChange({ hi }))}
-            {box('Rest, seconds', item.r, LIMITS.rest, (r) => onChange({ r }))}
-          </div>
-          <Button label="Remove from workout" variant="ghost" data-remove={x.id} onClick={onRemove} />
-        </div>
-      )}
-    </li>
-  );
-}
-
 function EditWorkout({ id, day, back }: { id: string; day: number; back: View }) {
-  const { p } = useApp(), first = useMemo(() => load(p, id), [id]); // eslint-disable-line react-hooks/exhaustive-deps -- only on opening
-  const [w, setW] = useState(first), [open, setOpen] = useState<string | null>(null), [adding, setAdding] = useState(false);
+  const s = useApp(), { p } = s, first = useMemo(() => load(p, id), [id]); // eslint-disable-line react-hooks/exhaustive-deps -- only on opening
+  const [w, setW] = useState(first), [added, setAdded] = useState<string | null>(null), [adding, setAdding] = useState(false);
   const builtIn = !!TEMPLATES[id], saved = !!p.custom[id], dirty = JSON.stringify(w) !== JSON.stringify(first);
-  const set = (items: CustomItem[]) => setW({ ...w, items });
+  const set = (items: CustomItem[]) => setW((now) => ({ ...now, items }));
   const items = w.items.filter((i) => p.own[i.x]?.gone !== true), draft: Profile = { ...p, custom: { ...p.custom, [id]: { ...w, items } } }, plan = buildWorkout(draft, id, 4);
   useEffect(() => {
     if (!dirty) return;
@@ -127,13 +36,10 @@ function EditWorkout({ id, day, back }: { id: string; day: number; back: View })
     addEventListener('beforeunload', warn);
     return () => removeEventListener('beforeunload', warn);
   }, [dirty]);
-  const move = (at: number, by: 1 | -1) => { const next = [...items]; [next[at], next[at + by]] = [next[at + by], next[at]]; set(next); };
   const save = () => {
-    // Typed the wrong way round, such as 12 to 8.
-    const tidy = items.map((i) => ({ ...i, lo: Math.min(i.lo, i.hi), hi: Math.max(i.lo, i.hi) }));
     const name = w.name.replace(/\s+/g, ' ').trim() || TEMPLATES[id]?.name || 'My workout';
-    editProfile((d) => { d.custom[id] = { id, name, items: tidy }; if (day >= 0 && workoutIdOn(d, day) !== id) d.put[day] = id; });
-    toast(day < 0 ? `${name} saved. Choose a day for it below.` : `${name} saved`);
+    editProfile((d) => { d.custom[id] = { ...w, id, name, items: tidy(items) }; if (workoutIdOn(d, day) !== id) d.put[day] = id; });
+    toast(`${name} saved`);
     go(back);
   };
   const remove = () => {
@@ -153,15 +59,10 @@ function EditWorkout({ id, day, back }: { id: string; day: number; back: View })
       <h1>{saved || builtIn ? 'Edit workout' : 'New workout'}</h1>
       <label className="field"><span>Name</span><input id="wname" type="text" maxLength={LIMITS.name} value={w.name} placeholder="My workout" onChange={(e) => setW({ ...w, name: e.target.value })} /></label>
       <p className="soft">{items.length ? `${items.length} exercise${items.length > 1 ? 's' : ''}, ${plan.reduce((n, e) => n + e.n, 0)} sets, about ${minutes(p, plan)} minutes.` : 'Add your first exercise.'}</p>
-      {items.length > 0 && (
-        <ol className="card list items">
-          {items.map((i, at) => <Line key={i.x} p={p} item={i} at={at} count={items.length} open={open === i.x} onOpen={() => setOpen(open === i.x ? null : i.x)} onMove={(by) => move(at, by)}
-            onChange={(c) => set(items.map((z) => (z.x === i.x ? { ...z, ...c } : z)))} onRemove={() => { set(items.filter((z) => z.x !== i.x)); toast('Exercise removed', { label: 'Undo', run: () => set(items) }); }} />)}
-        </ol>
-      )}
+      {items.length > 0 && <ItemList s={s} items={items} start={added} onChange={set} />}
       <Big variant={items.length ? 'secondary' : 'primary'} label={items.length >= LIMITS.items ? `${LIMITS.items} exercises is the most` : 'Add an exercise'} data-a="add" isDisabled={items.length >= LIMITS.items} onClick={() => setAdding(true)} />
       {saved && <div className="center"><Button label={builtIn ? 'Go back to the suggested workout' : 'Delete this workout'} variant="ghost" data-a="reset" onClick={remove} /></div>}
-      {adding && <Picker p={p} used={items.map((i) => i.x)} onClose={() => setAdding(false)} onPick={(x) => { set([...items, starting(x)]); setOpen(x.id); }} />}
+      {adding && <Picker p={p} used={items.map((i) => i.x)} onClose={() => setAdding(false)} onPick={(x) => { set([...items, { x: x.id, ...doseFor(p, x, !items.length) }]); setAdded(x.id); }} />}
     </div>
   );
 }

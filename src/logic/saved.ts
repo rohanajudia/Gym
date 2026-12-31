@@ -3,14 +3,15 @@
 import { LIBRARY } from '../data/exercises';
 import { QUESTIONS } from '../data/questions';
 import { CLASSIC, TEMPLATES } from '../data/workouts';
-import type { AppState, BodyEntry, CustomWorkout, Exercise, Gear, Goal, Muscle, Profile, Session, Tint } from '../types';
-import { iso, monday } from './dates';
+import { isRegion } from '../data/regions';
+import type { AppState, BodyEntry, CustomItem, CustomWorkout, Exercise, Gear, Goal, Muscle, Profile, Session, Tint } from '../types';
+import { fromIso, iso, monday } from './dates';
 import { SITE_IDS } from './body';
-import { toNumber } from './log';
+import { countSets, toNumber } from './log';
 
-export const MUSCLES: Muscle[] = ['Chest', 'Front delts', 'Side delts', 'Rear delts', 'Triceps', 'Biceps', 'Back', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Abs', 'Core'];
+export const MUSCLES: Muscle[] = ['Chest', 'Serratus', 'Front delts', 'Side delts', 'Rear delts', 'Rotator cuff', 'Back', 'Traps', 'Lower back', 'Biceps', 'Triceps', 'Forearms', 'Abs', 'Core', 'Glutes', 'Outer hips', 'Inner thighs', 'Hip flexors', 'Quads', 'Hamstrings', 'Calves', 'Shins'];
 export const KINDS: [gear: Gear, kind: string, label: string][] = [['db', 'Free weight', 'Dumbbell'], ['bar', 'Free weight', 'Barbell'], ['cab', 'Cable machine', 'Cable'], ['mac', 'Machine', 'Machine'], ['bw', 'Bodyweight', 'Bodyweight']];
-export const LIMITS = { name: 24, exercise: 40, items: 12, sets: 8, reps: 60, seconds: 300, rest: 300 };
+export const LIMITS = { name: 24, exercise: 40, items: 12, sets: 8, reps: 60, seconds: 300, rest: 300, kg: 1000 };
 
 type Loose = Record<string, unknown>;
 const obj = (v: unknown): Loose => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Loose) : {});
@@ -19,7 +20,7 @@ const between = (v: unknown, lo: number, hi: number, or: number) => {
   const n = toNumber(v);
   return n == null ? or : Math.min(hi, Math.max(lo, Math.round(n)));
 };
-const OWN = /^own-[a-z0-9]{1,24}$/, DATE = /^\d{4}-\d\d-\d\d$/;
+const OWN = /^own-[a-z0-9]{1,24}$/, DATE = /^\d{4}-\d\d-\d\d$/, SESSION = /^(\d{4}-\d\d-\d\d)-(?:([0-6])|x[a-z0-9]{1,12})$/;
 
 export const ownExercise = (id: string, name: string, muscle: Muscle, gear: Gear, compound: boolean, hold: boolean): Exercise => {
   const kind = (KINDS.find((k) => k[0] === gear) ?? KINDS[0])[1];
@@ -36,6 +37,18 @@ export const cleanDays = (v: unknown): number[] | null => {
   const days = [...new Set(v)].filter((d): d is number => Number.isInteger(d) && d >= 0 && d < 7).sort((a, b) => a - b);
   return days.length >= 2 && days.length <= 6 ? days : null;
 };
+
+/** The exercises of a workout someone built. Deleted ones only stay in workouts that were already done. */
+export function cleanItems(raw: unknown, own: Profile['own'], done = false): CustomItem[] {
+  const seen = new Set<string>();
+  return (Array.isArray(raw) ? raw : []).flatMap((i) => {
+    const e = obj(i), x = String(e.x), known = Object.hasOwn(LIBRARY, x) ? LIBRARY[x] : Object.hasOwn(own, x) ? own[x] : undefined;
+    if (!known || (known.gone && !done) || seen.has(x)) return [];
+    seen.add(x);
+    const max = known.hold ? LIMITS.seconds : LIMITS.reps, lo = between(e.lo, 1, max, 8), w = toNumber(e.w);
+    return [{ x, n: between(e.n, 1, LIMITS.sets, 3), lo, hi: between(e.hi, lo, max, Math.max(lo, 12)), r: between(e.r, 0, LIMITS.rest, 90), ...(w != null && w <= LIMITS.kg && { w, at: toNumber(e.at) ?? 0 }) }];
+  }).slice(0, LIMITS.items);
+}
 
 function cleanProfile(raw: unknown): Profile {
   const p = blankProfile();
@@ -64,16 +77,10 @@ function cleanProfile(raw: unknown): Profile {
     if (x.gone) p.own[id].gone = true;
   }
   for (const [id, v] of Object.entries(obj(o.custom))) {
-    const w = obj(v), seen = new Set<string>();
+    const w = obj(v);
     if (!TEMPLATES[id] && !OWN.test(id)) continue;
-    const items = (Array.isArray(w.items) ? w.items : []).flatMap((i) => {
-      const e = obj(i), x = String(e.x), known = LIBRARY[x] ?? p.own[x];
-      if (!known || known.gone || seen.has(x)) return [];
-      seen.add(x);
-      const max = known.hold ? LIMITS.seconds : LIMITS.reps, lo = between(e.lo, 1, max, 8);
-      return [{ x, n: between(e.n, 1, LIMITS.sets, 3), lo, hi: between(e.hi, lo, max, Math.max(lo, 12)), r: between(e.r, 0, LIMITS.rest, 90) }];
-    }).slice(0, LIMITS.items);
-    if (items.length) p.custom[id] = { id, name: text(w.name, LIMITS.name) || TEMPLATES[id]?.name || 'My workout', items } satisfies CustomWorkout;
+    const items = cleanItems(w.items, p.own), muscles = Array.isArray(w.muscles) ? [...new Set(w.muscles)].filter(isRegion) : [];
+    if (items.length) p.custom[id] = { id, name: text(w.name, LIMITS.name) || TEMPLATES[id]?.name || 'My workout', items, ...(muscles.length && { muscles }) } satisfies CustomWorkout;
   }
   for (const [day, id] of Object.entries(obj(o.put))) if (/^[0-6]$/.test(day) && typeof id === 'string' && (TEMPLATES[id] || p.custom[id])) p.put[day] = id;
   for (const [key, x] of Object.entries(obj(o.swap))) {
@@ -87,17 +94,23 @@ function cleanProfile(raw: unknown): Profile {
 }
 
 function cleanSession(raw: unknown, p: Profile): Session | null {
-  const o = obj(raw), id = String(o.id);
-  if (!/^\d{4}-\d\d-\d\d-[0-6]$/.test(id)) return null;
-  const known = (k: string) => !!(LIBRARY[k] ?? p.own[k]);
-  const t: Session = { id, d: id.slice(0, 10), day: Number(id.slice(11)), wk: between(o.wk, 1, 8, 1), ready: o.ready === 'sore' || o.ready === 'pain' ? o.ready : 'ok', sets: {}, rir: {}, u: toNumber(o.u) ?? 0 };
+  const o = obj(raw), id = String(o.id), [, d, planned] = SESSION.exec(id) ?? [];
+  if (!d) return null;
+  const known = (k: string) => Object.hasOwn(LIBRARY, k) || Object.hasOwn(p.own, k);
+  const t: Session = { id, d, day: planned ? Number(planned) : (fromIso(d).getDay() + 6) % 7, wk: between(o.wk, 1, 8, 1), ready: o.ready === 'sore' || o.ready === 'pain' ? o.ready : 'ok', sets: {}, rir: {}, u: toNumber(o.u) ?? 0 };
   if (o.del) t.del = true;
   if (text(o.name, 80)) t.name = text(o.name, 80);
   if (['push', 'pull', 'legs', 'full'].includes(o.tint as string)) t.tint = o.tint as Tint;
   for (const [k, rows] of Object.entries(obj(o.sets)))
     if (known(k) && Array.isArray(rows)) t.sets[k] = rows.slice(0, LIMITS.sets).map((r) => ({ w: toNumber(obj(r).w), r: toNumber(obj(r).r), done: !!obj(r).done }));
   for (const [k, v] of Object.entries(obj(o.rir))) { const n = toNumber(v); if (known(k) && n != null) t.rir[k] = n; }
-  return t;
+  if (toNumber(o.sec)) t.sec = between(o.sec, 0, 86400, 0);
+  if (planned) return t;
+  t.items = cleanItems(o.items, p.own, true);
+  t.name ??= 'My workout';
+  if (OWN.test(String(o.from))) t.from = String(o.from);
+  // One that was opened on another day and never used is of no use to anyone.
+  return t.del || countSets(t) || (t.items.length && d === iso(new Date())) ? t : null;
 }
 
 const real = (d: string) => DATE.test(d) && iso(new Date(`${d}T12:00`)) === d;

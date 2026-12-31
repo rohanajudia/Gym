@@ -3,11 +3,11 @@
 import { useSyncExternalStore } from 'react';
 import { iso, today } from './logic/dates';
 import { weights } from './logic/body';
-import { newSession, sessionOn } from './logic/log';
+import { countSets, freeSession, newSession, sessionOn } from './logic/log';
 import { isSetUp } from './logic/plan';
-import { cleanState } from './logic/saved';
-import { blankState } from './logic/saved';
-import type { AppState, BodyEntry, Profile, Session } from './types';
+import { blankState, cleanItems, cleanState } from './logic/saved';
+import { isRegion, type Region } from './data/regions';
+import type { AppState, BodyEntry, CustomItem, Key, Profile, Session } from './types';
 
 const KEY = 'sixday-coach-1'; // unchanged since version 1, so saved workouts carry over
 const UI_KEY = `${KEY}-ui`;
@@ -51,11 +51,25 @@ function putSession(t: Session) {
   t.u = Math.max(Date.now(), t.u + 1);
   replaceApp({ ...now, s: { ...now.s, [t.id]: t } });
 }
-/** Changes this week's session for a day, starting one if needed. */
-export function editSession(day: number, change: (t: Session) => void) {
-  const now = app.get(), t = structuredClone(sessionOn(now, day) ?? newSession(now, day));
+/** Changes a session. One for a day of the plan is started if needed. */
+export function editSession(key: Key, change: (t: Session) => void) {
+  const now = app.get(), found = sessionOn(now, key) ?? (typeof key === 'number' ? newSession(now, key) : null);
+  if (!found) return;
+  const t = structuredClone(found);
   change(t);
   putSession(t);
+}
+/** Starts a workout outside the plan and returns its id. Earlier ones that were never used are dropped. */
+export function addSession(name: string, items: CustomItem[], from?: string): string {
+  const now = app.get(), t = freeSession(now, name, structuredClone(items), from);
+  replaceApp({ ...now, s: Object.fromEntries(Object.entries(now.s).filter(([, z]) => !z.items || z.del || countSets(z))) });
+  putSession(t);
+  return t.id;
+}
+export function dropSession(id: string) {
+  const now = app.get(), s = { ...now.s };
+  delete s[id];
+  replaceApp({ ...now, s });
 }
 export function deleteSession(t: Session) {
   putSession({ ...t, sets: {}, rir: {}, del: true });
@@ -75,20 +89,31 @@ addEventListener('storage', (e) => { if (e.key === KEY) app.set(storage.load());
 
 /* ---------- screen state ---------- */
 
-export type View = 'assess' | 'train' | 'week' | 'progress' | 'body' | 'guide' | 'library' | 'workout' | 'edit';
-const VIEWS: View[] = ['assess', 'train', 'week', 'progress', 'body', 'guide', 'library', 'workout', 'edit'];
+const VIEWS = ['assess', 'train', 'week', 'custom', 'review', 'progress', 'body', 'guide', 'library', 'workout', 'edit'] as const;
+export type View = (typeof VIEWS)[number];
 
 export interface Rest { end: number; len: number; best?: boolean }
 export interface Draft { w: number | null; r: number | null }
 /** The workout being done. i is -1 for the warm-up, then each exercise, then the cool-down and the summary. */
 export interface Work {
-  day: number;
+  key: Key;
   i: number;
   edit: number | null;
   rest: Rest | null;
   d: Record<string, Draft>;
   t: { w?: number[]; c?: number[] };
+  /** When the clock started. Every pause moves it forward, so the time since then is time trained. */
+  from: number;
+  /** When it was paused, or null. */
+  held: number | null;
+  /** When something was last done. */
+  seen: number;
+  /** Exercises left out this time. */
+  skip: string[];
 }
+/** The workout being put together. `id` is set while a saved one is being changed. */
+export interface Make { id: string | null; name: string; on: Region[]; items: CustomItem[] }
+export const blankMake: Make = { id: null, name: '', on: [], items: [] };
 export interface Ui {
   view: View;
   /** The chosen day, 0 is Monday. */
@@ -100,16 +125,21 @@ export interface Ui {
   welcomed: boolean;
   /** The workout open in the editor. `day` is where a new workout goes. */
   edit: { id: string; day: number; back: View } | null;
+  make: Make;
 }
 export interface ToastState { text: string; action?: { label: string; run: () => void } }
 
 function firstUi(): Ui {
-  const base: Ui = { view: 'train', sel: today(), work: null, step: null, editing: false, welcomed: false, edit: null };
-  const saved = read(UI_KEY) as { d?: string; W?: Work } | null, w = saved?.W;
-  if (saved?.d === iso(new Date()) && w && Number.isInteger(w.day) && w.day >= 0 && w.day < 7 && Number.isInteger(w.i) && w.d && w.t) {
-    base.work = { day: w.day, i: w.i, edit: w.edit ?? null, rest: w.rest ?? null, d: w.d, t: w.t };
-    if (location.hash === '#workout') base.sel = w.day;
+  const base: Ui = { view: 'train', sel: today(), work: null, step: null, editing: false, welcomed: false, edit: null, make: blankMake };
+  const saved = read(UI_KEY) as { d?: string; W?: Partial<Work> & { day?: number }; M?: Partial<Make> } | null, w = saved?.W, m = saved?.M, s = app.get(), now = Date.now();
+  if (saved?.d !== iso(new Date())) return base;
+  // Before workouts outside the plan existed, this was called "day".
+  const key = w?.key ?? w?.day, ok = typeof key === 'string' ? !!sessionOn(s, key) : Number.isInteger(key) && Number(key) >= 0 && Number(key) < 7;
+  if (w && key != null && ok && Number.isInteger(w.i) && w.d && w.t) {
+    base.work = { key, i: w.i!, edit: w.edit ?? null, rest: w.rest ?? null, d: w.d, t: w.t, from: w.from ?? now, held: w.held ?? null, seen: w.seen ?? now, skip: w.skip ?? [] };
+    if (location.hash === '#workout' && typeof key === 'number') base.sel = key;
   }
+  if (m && Array.isArray(m.on)) base.make = { id: m.id && s.p.custom[m.id] ? m.id : null, name: String(m.name ?? ''), on: m.on.filter(isRegion), items: cleanItems(m.items, s.p.own) };
   return base;
 }
 const ui = store<Ui>(firstUi());
@@ -117,9 +147,10 @@ export const useUi = ui.use;
 export const getUi = ui.get;
 export function setUi(change: Partial<Ui>) {
   ui.set({ ...ui.get(), ...change });
-  if ('work' in change) write(UI_KEY, { d: iso(new Date()), W: ui.get().work });
+  if ('work' in change || 'make' in change) write(UI_KEY, { d: iso(new Date()), W: ui.get().work, M: ui.get().make });
 }
-export const setWork = (change: Partial<Work>) => { const { work } = ui.get(); if (work) setUi({ work: { ...work, ...change } }); };
+export const setWork = (change: Partial<Work>) => { const { work } = ui.get(); if (work) setUi({ work: { ...work, seen: Date.now(), ...change } }); };
+export const setMake = (change: Partial<Make>) => setUi({ make: { ...ui.get().make, ...change } });
 
 const toastStore = store<ToastState | null>(null);
 export const useToast = toastStore.use;
@@ -137,6 +168,7 @@ export function route() {
   const { p } = app.get(), was = ui.get(), asked = location.hash.slice(1) as View;
   let view: View = VIEWS.includes(asked) ? asked : isSetUp(p) ? 'train' : 'assess';
   if (view === 'edit' && !was.edit) view = 'week';
+  if (view === 'review' && !was.make.items.length) view = 'custom';
   const next: Partial<Ui> = { view };
   if (view === 'assess') { if (!isSetUp(p) && was.step == null) next.step = 0; } else Object.assign(next, { step: null, editing: false });
   if (view !== 'edit') next.edit = null;
