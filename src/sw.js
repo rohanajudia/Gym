@@ -21,3 +21,12 @@ self.addEventListener('fetch', (e) => {
   const key = request.mode === 'navigate' ? './' : request;
   e.respondWith(caches.open(CACHE).then((c) => c.match(key, { ignoreSearch: true })).then((hit) => hit || fetch(request)));
 });
+// Tapping a notification opens the app, or brings it forward if it is already open.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const screen = e.notification.tag === 'rest' ? '#workout' : '#train';
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((open) => {
+    const app = open.find((c) => c.url.startsWith(self.registration.scope) && !c.url.startsWith(`${self.registration.scope}about`));
+    return app ? app.focus() : self.clients.openWindow(self.registration.scope + screen);
+  }));
+});

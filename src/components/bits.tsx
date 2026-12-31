@@ -9,11 +9,16 @@ export const Points = ({ list }: { list: string[] }) => <ul>{list.map((x) => <li
 /** A row of buttons where one is chosen. `name` becomes the data attribute. */
 export function Choice<T extends string>({ options, value, onPick, label }: { options: [T, string][]; value?: T; onPick: (v: T) => void; label: string }) {
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <div className="seg slide" role="group" aria-label={label} style={{ '--n': options.length, '--i': options.findIndex((o) => o[0] === value) }}>
       {options.map(([v, text]) => <button key={v} data-pick={v} aria-pressed={v === value} onClick={() => onPick(v)}>{text}</button>)}
     </div>
   );
 }
+
+/** Links between two halves of one section. */
+export const Tabs = ({ label, tabs, now }: { label: string; tabs: [string, string][]; now: string }) => (
+  <nav className="tabs" aria-label={label}>{tabs.map(([to, text]) => <a key={to} href={`#${to}`} aria-current={to === now ? 'page' : undefined}>{text}</a>)}</nav>
+);
 
 export function Cues({ x }: { x: Exercise }) {
   if (!x.cue) return <p className="soft">You added this exercise, so there are no instructions for it.</p>;

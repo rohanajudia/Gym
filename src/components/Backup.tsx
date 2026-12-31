@@ -5,19 +5,12 @@ import { backupText, mergeBackup, readBackup } from '../logic/saved';
 import type { AppState } from '../types';
 import { getApp, replaceApp, setUi, toast } from '../store';
 import { Sheet } from './bits';
+import { shareFile } from './share';
 
 async function saveBackup() {
   const file = new File([backupText(getApp())], `gym-coach-backup-${iso(new Date())}.json`, { type: 'application/json' });
   // On a phone the share menu can save to Files or Drive, or send it to yourself.
-  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; }
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(file);
-  a.download = file.name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  toast('Backup saved to your downloads');
+  if ((await shareFile(file)) === 'saved') toast('Backup saved to your downloads');
 }
 const logged = (s: AppState) => live(s).filter(countSets).sort((a, b) => (a.d < b.d ? -1 : 1));
 
@@ -45,10 +38,10 @@ export function BackupCard() {
       {found && (
         <Sheet label="Restore a backup" onClose={() => setFound(null)}>
           <h1 className="small">Restore a backup</h1>
-          <p style={{ marginTop: 16 }}>{list.length ? `This file has ${list.length} workout${list.length > 1 ? 's' : ''}, from ${shortDate(list[0].d)} to ${shortDate(list[list.length - 1].d)}.` : 'This file has your settings but no logged workouts.'} This phone has {here}.</p>
+          <p style={{ marginTop: 16 }}>{list.length ? `This file has ${list.length} workout${list.length > 1 ? 's' : ''}, from ${shortDate(list[0].d)}${list[0].d === list[list.length - 1].d ? '' : ` to ${shortDate(list[list.length - 1].d)}`}.` : 'This file has your settings but no logged workouts.'} This phone has {here}.</p>
           <div className="stack">
             <button className="go big" data-a="replace" onClick={() => use(found, 'Backup restored')}>Replace what’s here</button>
-            <button className="big" data-a="merge" onClick={() => use(mergeBackup(getApp(), found), 'Workouts added')}>Only add its workouts</button>
+            <button className="big" data-a="merge" onClick={() => use(mergeBackup(getApp(), found), 'Added to this phone')}>Only add its workouts and measurements</button>
             <div className="center"><button className="link" onClick={() => setFound(null)}>Cancel</button></div>
           </div>
         </Sheet>

@@ -86,7 +86,7 @@ export function workoutIdOn(p: Profile, day: number): string | null {
   const at = p.days.indexOf(day);
   if (at < 0) return null;
   const chosen = p.put[day];
-  return chosen && (TEMPLATES[chosen] || p.custom[chosen]) ? chosen : splitFor(p.days).ids[at];
+  return chosen && (TEMPLATES[chosen] || p.custom[chosen]) ? chosen : splitFor(p.days, p.style).ids[at];
 }
 /** null on a rest day. */
 export function workoutOn(p: Profile, day: number): Workout | null {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { notify } from './Reminders';
 import { clock } from '../logic/dates';
-import { go, setUi, useUi } from '../store';
+import { getApp, go, setUi, useUi } from '../store';
 
 let audio: AudioContext | null = null;
 function tone(frequency: number, seconds: number) {
@@ -43,7 +44,7 @@ export function RestPill() {
   useEffect(() => {
     // Only sound for a change seen while counting, not when the page opens with a finished rest.
     if (left === heard) return;
-    if (left === 0 && heard) chime.end();
+    if (left === 0 && heard) { chime.end(); if (document.hidden && getApp().p.remind.rest) void notify('Rest is over', 'Time for your next set.', 'rest'); }
     else if (left && left <= 3) chime.tick();
     setHeard(left);
   }, [left, heard]);

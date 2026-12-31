@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { Both } from '../components/Body';
-import { NeedsDoctor, Points, WeightBox } from '../components/bits';
+import { Barbell } from '../components/Barbell';
+import { ReminderCard } from '../components/Reminders';
+import { Choice, NeedsDoctor, Points, WeightBox } from '../components/bits';
 import { BackupCard } from '../components/Backup';
 import { DayPicker } from '../components/DayPicker';
 import { QUESTIONS, type Question } from '../data/questions';
-import { shortDay } from '../data/workouts';
+import { shortDay, splitFor } from '../data/workouts';
 import { today } from '../logic/dates';
 import { show } from '../logic/log';
 import { isBlocked, isSetUp, levelOf, planNotes } from '../logic/plan';
@@ -30,12 +31,12 @@ function skip() { setUi({ step: null }); go('train'); }
 
 function Welcome() {
   return (
-    <div className="welcome push knurl">
-      <Both muscles={['Chest', 'Side delts', 'Front delts', 'Biceps', 'Abs', 'Quads', 'Back', 'Glutes', 'Calves']} />
+    <div className="welcome">
+      <Barbell plates={5} lit={2} wide={{ yaw: 1.1, pitch: 0.12, distance: 5.4, x: 0.56, y: 0.04, look: 2 }} narrow={{ yaw: 0.98, pitch: 0.16, distance: 10.6, x: 0, y: 0.42, look: 1.8 }} />
       <div>
         <h1>Your days. Your plan.</h1>
-        <p style={{ margin: '16px 0 0', fontSize: 20 }}>Pick your training days, answer a few quick questions and get a plan built around you.</p>
-        <button className="big" data-a="meet" onClick={() => { setUi({ welcomed: true }); scrollTo(0, 0); }}>Build my plan</button>
+        <p className="lead">Pick your training days, answer a few quick questions and get a plan built around you.</p>
+        <button className="day big" data-a="meet" onClick={() => { setUi({ welcomed: true }); scrollTo(0, 0); }}>Build my plan</button>
         <div className="center"><button className="link" data-a="skip" onClick={skip}>Look around first</button></div>
       </div>
     </div>
@@ -45,7 +46,7 @@ function Welcome() {
 function LoadedBar({ n }: { n: number }) {
   return (
     <div className="load" role="progressbar" aria-label="Setup" aria-valuemin={0} aria-valuemax={LAST + 1} aria-valuenow={n}>
-      {Array.from({ length: n }, (_, i) => <i key={i} className={['push', 'pull', 'legs'][i % 3]} style={{ '--i': i }} />)}
+      {Array.from({ length: n }, (_, i) => <i key={i} style={{ '--i': i }} />)}
     </div>
   );
 }
@@ -62,7 +63,7 @@ const Scores = ({ p }: { p: Profile }) => (
 function Question({ q, p }: { q: Question; p: Profile }) {
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
-  if (q.k === 'days') return <div className="opts"><DayPicker days={p.days} onChange={(days) => editProfile((d) => { d.days = days; })} /></div>;
+  if (q.k === 'days') return <div className="opts"><DayPicker days={p.days} onChange={(days) => editProfile((d) => { d.days = days; })} /><Choice<Profile['style']> label="Schedule" options={[['auto', 'Suggested split'], ['parts', 'By body part']]} value={p.style} onPick={(v) => editProfile((d) => { d.style = v; d.put = {}; })} /><p className="soft flush">{p.style === 'parts' && p.days.length === 2 ? 'Body-part days need three or more days a week.' : `${p.days.length} days: ${splitFor(p.days, p.style).name.toLowerCase()}`}</p></div>;
   const value = answerOf(p, q), key = q.k;
   const pick = (v: string) => {
     editProfile((d) => {
@@ -155,6 +156,7 @@ function You({ p }: { p: Profile }) {
         <div className="stack">
           {isBlocked(p) && <NeedsDoctor />}
           <div className="card"><h2>What this changes</h2><Points list={planNotes(p)} /></div>
+          <ReminderCard />
           <BackupCard />
           <div className="card"><h2>How you scored</h2><Scores p={p} /></div>
         </div>

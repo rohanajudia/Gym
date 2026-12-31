@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Man, Figure, sideOf } from '../components/Body';
-import { Alternatives, Cues, NeedsDoctor, NumberBox, WeightBox } from '../components/bits';
+import { Man } from '../components/Body';
+import { CountUp } from '../components/CountUp';
+import { HowTo, Still } from '../components/Demo';
+import { Alternatives, NeedsDoctor, NumberBox, WeightBox } from '../components/bits';
 import { DAY_NAMES } from '../data/workouts';
 import { clock } from '../logic/dates';
 import { doneCount, doneSets, history, LB, nextSet, oneRep, planOn, scoreOf, sessionOn, show, target, toKg, volume } from '../logic/log';
@@ -93,8 +95,8 @@ function log(): { text: string; field: 'w' | 'r' } | null {
 /* ---------- pieces ---------- */
 
 // Plates for one side of the bar: size, colour, height, thickness
-const KG: [number, string, number, number][] = [[25, 'var(--red)', 88, 19], [20, 'var(--blue)', 88, 16], [15, 'var(--yel)', 78, 14], [10, '#1f9d55', 66, 12], [5, '#f3f3f0', 50, 10], [2.5, 'var(--red)', 40, 8], [1.25, '#a9adb2', 32, 7]];
-const POUNDS: typeof KG = [[45, 'var(--blue)', 88, 18], [35, 'var(--yel)', 78, 15], [25, '#1f9d55', 70, 13], [10, '#f3f3f0', 52, 11], [5, 'var(--red)', 42, 9], [2.5, '#a9adb2', 32, 7]];
+const KG: [number, string, number, number][] = [[25, 'var(--red)', 88, 19], [20, '#5b5c65', 88, 16], [15, '#6c6d76', 78, 14], [10, '#80818a', 66, 12], [5, '#9b9ca3', 50, 10], [2.5, '#b5b6bb', 40, 8], [1.25, '#cfd0d3', 32, 7]];
+const POUNDS: typeof KG = [[45, 'var(--red)', 88, 18], [35, '#5b5c65', 78, 15], [25, '#74757e', 70, 13], [10, '#94959c', 52, 11], [5, '#b1b2b7', 42, 9], [2.5, '#cfd0d3', 32, 7]];
 const ON_BAR = ['bench', 'squat', 'rdl', 'thrust'];
 
 function LoadedBar({ kg, unit }: { kg: number | null; unit: Unit }) {
@@ -177,7 +179,7 @@ function Checklist({ s, work, items, plan }: { s: AppState; work: Work; items: I
 
 function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]; plan: Plan }) {
   const { day, i } = work, { unit } = s.p, e = items[i], { x } = e, session = sessionOn(s, day), rows = session?.sets[x.id] ?? [];
-  const next = nextSet(s, day, e), set = work.edit ?? next, after = items[i + 1], resting = work.edit == null && work.rest, muscles = musclesOf(x);
+  const next = nextSet(s, day, e), set = work.edit ?? next, after = items[i + 1], resting = work.edit == null && work.rest;
   // The message goes away as soon as anything is typed.
   const [problem, setProblem] = useState<{ text: string; when: Work['d'] } | null>(null), error = problem?.when === work.d ? problem.text : '';
   const save = () => { const missing = log(); if (missing) { setProblem({ text: missing.text, when: work.d }); focusOn(`#in-${missing.field}`); } };
@@ -194,8 +196,8 @@ function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
   const draft = set >= 0 ? draftOf(s, work, e, set) : null;
   return (
     <>
-      <div className="title knurl">
-        <Figure map={sideOf(muscles)} muscles={muscles} />
+      <div className="title">
+        <Still x={x} />
         <h1 id="xh" tabIndex={-1}>{x.name}</h1>
         <p>{e.n} sets of {range(e)} {unitOf(e)}, stop {repsLeft(s.p, weekNo(s.p))} early</p>
       </div>
@@ -211,7 +213,7 @@ function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
           {resting ? (
             <><RestClock work={work} />{effort}{next < 0 ? onward : <button className="day big gap" data-a="lift" onClick={() => { setWork({ rest: null }); focusOn('[data-a=log]'); }}>Start set {next + 1}</button>}</>
           ) : !draft ? (
-            <><p className="num" style={{ fontSize: 32, margin: '16px 0 0' }}>All {e.n} sets done</p>{effort}{onward}</>
+            <><p className="num" style={{ fontSize: 'var(--t5)', margin: '16px 0 0' }}>All {e.n} sets done</p>{effort}{onward}</>
           ) : (
             <>
               <Stepper field="w" label={`${x.bodyweight ? 'Added weight' : 'Weight'}, ${unit}`} onStep={(by) => stepBy('w', by)}><WeightBox key={`w${set}`} id="in-w" label={`${x.bodyweight ? 'Added weight' : 'Weight'}, ${unit}`} placeholder="0" kg={draft.w} unit={unit} onKg={(w) => type({ w })} onEnter={save} /></Stepper>
@@ -229,7 +231,7 @@ function Lift({ s, work, items, plan }: { s: AppState; work: Work; items: Item[]
           )}
         </div>
         <div className="stack">
-          <div className="card"><h2>How to do it</h2><Cues x={x} /></div>
+          <div className="card"><h2>How to do it</h2><HowTo x={x} /></div>
           <div className="card"><h2>Machine busy?</h2><Alternatives p={s.p} item={e} workoutId={plan.id} all={items} onSwap={() => { if (innerWidth < 761) scrollTo(0, 0); }} /></div>
         </div>
       </div>
@@ -252,7 +254,7 @@ function Summary({ s, day, items }: { s: AppState; day: number; items: Item[] })
         <>
           <div className="nums center">
             <div className="card"><span className="num">{sets}</span>sets</div>
-            <div className="card"><span className="num">{Math.round(unit === 'lb' ? lifted * LB : lifted).toLocaleString()}</span>{unit} lifted</div>
+            <div className="card"><span className="num"><CountUp to={Math.round(unit === 'lb' ? lifted * LB : lifted)} /></span>{unit} lifted</div>
             <div className="card"><span className="num">{bests.length}</span>{bests.length === 1 ? 'new best' : 'new bests'}</div>
           </div>
           {bests.length > 0 && <div className="card" style={{ marginTop: 12 }}><b>New bests:</b> {bests.map((e) => e.x.name.toLowerCase()).join(', ')}</div>}
@@ -265,9 +267,25 @@ function Summary({ s, day, items }: { s: AppState; day: number; items: Item[] })
   );
 }
 
+/** Keeps the screen on during a workout. A locked phone would stop the rest timer. */
+function useAwake(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    let lock: WakeLockSentinel | null = null, over = false;
+    const ask = async () => {
+      if (document.hidden) return;
+      try { lock = (await navigator.wakeLock?.request('screen')) ?? null; if (over) void lock?.release(); } catch { /* low battery, or not supported */ }
+    };
+    void ask();
+    document.addEventListener('visibilitychange', ask);
+    return () => { over = true; document.removeEventListener('visibilitychange', ask); void lock?.release(); };
+  }, [on]);
+}
+
 export function Workout() {
   const s = useApp(), { work, sel } = useUi();
   const day = work?.day ?? sel, plan = workoutOn(s.p, day), items = plan ? planOn(s, day) : [], n = items.length;
+  useAwake(!!work && work.i <= n);
   // Opened from a link or after a reload, with nothing in progress.
   useEffect(() => { if (!n) go('train'); else if (!work) begin(day); }, [n, work, day]);
   if (isBlocked(s.p)) return <section className="wrap" style={{ paddingTop: 16 }}><NeedsDoctor /></section>;

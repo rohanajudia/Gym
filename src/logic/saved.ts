@@ -3,8 +3,9 @@
 import { LIBRARY } from '../data/exercises';
 import { QUESTIONS } from '../data/questions';
 import { CLASSIC, TEMPLATES } from '../data/workouts';
-import type { AppState, CustomWorkout, Exercise, Gear, Goal, Muscle, Profile, Session, Tint } from '../types';
+import type { AppState, BodyEntry, CustomWorkout, Exercise, Gear, Goal, Muscle, Profile, Session, Tint } from '../types';
 import { iso, monday } from './dates';
+import { SITE_IDS } from './body';
 import { toNumber } from './log';
 
 export const MUSCLES: Muscle[] = ['Chest', 'Front delts', 'Side delts', 'Rear delts', 'Triceps', 'Biceps', 'Back', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Abs', 'Core'];
@@ -26,9 +27,9 @@ export const ownExercise = (id: string, name: string, muscle: Muscle, gear: Gear
 };
 
 export const blankProfile = (): Profile => ({
-  a: {}, goal: 'both', days: [0, 1, 3, 4], put: {}, unit: 'kg', bw: null, start: iso(monday(new Date())), swap: {}, custom: {}, own: {}, u: 0,
+  a: {}, goal: 'both', style: 'auto', remind: { on: false, time: '18:00', rest: false }, days: [0, 1, 3, 4], put: {}, unit: 'kg', bw: null, start: iso(monday(new Date())), swap: {}, custom: {}, own: {}, u: 0,
 });
-export const blankState = (): AppState => ({ p: blankProfile(), s: {} });
+export const blankState = (): AppState => ({ p: blankProfile(), b: {}, s: {} });
 
 export const cleanDays = (v: unknown): number[] | null => {
   if (!Array.isArray(v)) return null;
@@ -48,6 +49,9 @@ function cleanProfile(raw: unknown): Profile {
   }
   p.a.cleared = !!a.cleared;
   if (['both', 'muscle', 'strength', 'fit'].includes(o.goal as string)) p.goal = o.goal as Goal;
+  if (o.style === 'parts') p.style = 'parts';
+  const remind = obj(o.remind);
+  p.remind = { on: !!remind.on, rest: !!remind.rest, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(remind.time)) ? String(remind.time) : '18:00' };
   // Version 1 had no choice of days: it was always Monday to Saturday.
   p.days = cleanDays(o.days) ?? [0, 1, 2, 3, 4, 5];
   p.unit = o.unit === 'lb' ? 'lb' : 'kg';
@@ -96,8 +100,20 @@ function cleanSession(raw: unknown, p: Profile): Session | null {
   return t;
 }
 
+const real = (d: string) => DATE.test(d) && iso(new Date(`${d}T12:00`)) === d;
+function cleanBody(raw: unknown): BodyEntry | null {
+  const o = obj(raw), d = String(o.d), m = obj(o.m);
+  if (!real(d)) return null;
+  const size = (v: unknown, lo: number, hi: number) => { const n = toNumber(v); return n != null && n >= lo && n <= hi ? n : null; };
+  const e: BodyEntry = { d, w: size(o.w, 20, 400), m: {}, u: toNumber(o.u) ?? 0 };
+  for (const k of SITE_IDS) { const v = size(m[k], 5, 300); if (v != null) e.m[k] = v; }
+  if (o.del) e.del = true;
+  return e;
+}
+
 export function cleanState(raw: unknown): AppState {
-  const o = obj(raw), state: AppState = { p: cleanProfile(o.p), s: {} };
+  const o = obj(raw), state: AppState = { p: cleanProfile(o.p), b: {}, s: {} };
+  for (const v of Object.values(obj(o.b))) { const e = cleanBody(v); if (e) state.b[e.d] = e; }
   for (const v of Object.values(obj(o.s))) { const t = cleanSession(v, state.p); if (t) state.s[t.id] = t; }
   return state;
 }
@@ -115,7 +131,8 @@ export function readBackup(file: string): AppState | null {
 }
 /** Adds the workouts in a backup to this phone. Settings here stay; the newer copy of a workout wins. */
 export function mergeBackup(now: AppState, file: AppState): AppState {
-  const s = { ...now.s };
+  const s = { ...now.s }, b = { ...now.b };
+  for (const e of Object.values(file.b)) if (!b[e.d] || e.u > b[e.d].u) b[e.d] = e;
   for (const t of Object.values(file.s)) if (!s[t.id] || t.u > s[t.id].u) s[t.id] = t;
-  return { p: { ...now.p, own: { ...file.p.own, ...now.p.own }, custom: { ...file.p.custom, ...now.p.custom } }, s };
+  return { p: { ...now.p, own: { ...file.p.own, ...now.p.own }, custom: { ...file.p.custom, ...now.p.custom } }, b, s };
 }

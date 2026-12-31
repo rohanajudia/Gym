@@ -2,11 +2,12 @@
 // Saving goes through `storage`, so an online account can be added later by writing a second one.
 import { useSyncExternalStore } from 'react';
 import { iso, today } from './logic/dates';
+import { weights } from './logic/body';
 import { newSession, sessionOn } from './logic/log';
 import { isSetUp } from './logic/plan';
 import { cleanState } from './logic/saved';
 import { blankState } from './logic/saved';
-import type { AppState, Profile, Session } from './types';
+import type { AppState, BodyEntry, Profile, Session } from './types';
 
 const KEY = 'sixday-coach-1'; // unchanged since version 1, so saved workouts carry over
 const UI_KEY = `${KEY}-ui`;
@@ -60,13 +61,22 @@ export function deleteSession(t: Session) {
   putSession({ ...t, sets: {}, rir: {}, del: true });
   toast('Workout deleted', { label: 'Undo', run: () => putSession({ ...t, u: app.get().s[t.id].u }) });
 }
+export function saveBody(d: string, change: Pick<BodyEntry, 'w' | 'm'>) {
+  const now = app.get(), b = { ...now.b, [d]: { ...change, d, u: Math.max(Date.now(), (now.b[d]?.u ?? 0) + 1) } }, latest = weights({ ...now, b }).pop();
+  replaceApp({ ...now, b, p: latest && latest.d === d ? { ...now.p, bw: latest.v, u: Math.max(Date.now(), now.p.u + 1) } : now.p });
+}
+export function deleteBody(e: BodyEntry) {
+  const put = (next: BodyEntry) => { const now = app.get(); replaceApp({ ...now, b: { ...now.b, [e.d]: { ...next, u: Math.max(Date.now(), now.b[e.d].u + 1) } } }); };
+  put({ ...e, w: null, m: {}, del: true });
+  toast('Entry deleted', { label: 'Undo', run: () => put(e) });
+}
 // Another tab changed the data.
 addEventListener('storage', (e) => { if (e.key === KEY) app.set(storage.load()); });
 
 /* ---------- screen state ---------- */
 
-export type View = 'assess' | 'train' | 'week' | 'progress' | 'guide' | 'workout' | 'edit';
-const VIEWS: View[] = ['assess', 'train', 'week', 'progress', 'guide', 'workout', 'edit'];
+export type View = 'assess' | 'train' | 'week' | 'progress' | 'body' | 'guide' | 'library' | 'workout' | 'edit';
+const VIEWS: View[] = ['assess', 'train', 'week', 'progress', 'body', 'guide', 'library', 'workout', 'edit'];
 
 export interface Rest { end: number; len: number; best?: boolean }
 export interface Draft { w: number | null; r: number | null }

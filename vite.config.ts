@@ -10,7 +10,7 @@ function offline(): Plugin {
     apply: 'build',
     generateBundle(_, bundle) {
       const list = (dir: string) => readdirSync(`public/${dir}`).filter((f) => !f.endsWith('.txt')).map((f) => `${dir}/${f}`);
-      const kept = ['manifest.webmanifest', ...list('icons'), ...list('fonts')], built = Object.keys(bundle).filter((f) => f.startsWith('assets/'));
+      const kept = ['manifest.webmanifest', ...list('icons'), ...list('fonts')], built = Object.keys(bundle).filter((f) => f.startsWith('assets/') && !/about/.test(f));
       const hash = createHash('sha256').update([...built].sort().join());
       for (const f of kept) hash.update(readFileSync(`public/${f}`));
       hash.update(readFileSync('src/sw.js')).update(readFileSync('index.html'));
@@ -21,4 +21,4 @@ function offline(): Plugin {
 }
 
 // Relative addresses, so the same build works in any folder.
-export default defineConfig({ base: './', plugins: [react(), offline()], build: { target: 'es2022' } });
+export default defineConfig({ base: './', plugins: [react(), offline()], build: { target: 'es2022', rolldownOptions: { input: { main: 'index.html', about: 'about/index.html' } } } });

@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { Both, Figure, sideOf } from '../components/Body';
-import { Alternatives, Choice, Cues, NeedsDoctor, Points, Sheet } from '../components/bits';
-import { Man } from '../components/Body';
+import { Barbell } from '../components/Barbell';
+import { Both } from '../components/Body';
+import { HowTo, Still } from '../components/Demo';
+import { Alternatives, Choice, NeedsDoctor, Points, Sheet } from '../components/bits';
 import { DAY_NAMES, shortDay } from '../data/workouts';
 import { today } from '../logic/dates';
 import { doneCount, planOn, sessionOn, show, streak, streakGoal, target } from '../logic/log';
-import { about, coolList, coolTime, dose, isBlocked, isSetUp, minutes, musclesOf, nextDay, tintOn, titleOf, warmList, warmTime, weekNo, workoutOn } from '../logic/plan';
+import { about, coolList, coolTime, dose, isBlocked, isSetUp, minutes, musclesOf, nextDay, titleOf, warmList, warmTime, weekNo, workoutOn } from '../logic/plan';
 import type { AppState, Item, Ready } from '../types';
 import { editSession, focusOn, go, setUi, useApp, useUi } from '../store';
 import { openEditor } from './Editor';
@@ -14,15 +15,15 @@ import { begin } from './Workout';
 
 export function WeekBar({ s, sel }: { s: AppState; sel: number }) {
   return (
-    <div className="bar" role="group" aria-label="Choose a day">
+    <div className="strip" role="group" aria-label="Choose a day">
       {DAY_NAMES.map((name, d) => {
-        const w = workoutOn(s.p, d), items = w ? planOn(s, d) : [], total = items.reduce((t, e) => t + e.n, 0), done = items.reduce((t, e) => t + Math.min(e.n, doneCount(s, d, e)), 0), now = d === today();
+        const w = workoutOn(s.p, d), items = w ? planOn(s, d) : [], total = items.reduce((t, e) => t + e.n, 0), done = items.reduce((t, e) => t + Math.min(e.n, doneCount(s, d, e)), 0), now = d === today(), full = total > 0 && done >= total;
         return (
-          <button key={d} className={`${w?.tint ?? 'rest'}${now ? ' now' : ''}`} data-day={d} aria-pressed={d === sel} onClick={() => { setUi({ sel: d }); focusOn(`[data-day="${d}"]`); }}
+          <button key={d} className={`${w ? '' : 'free'}${now ? ' now' : ''}`} data-day={d} aria-pressed={d === sel} onClick={() => { setUi({ sel: d }); focusOn(`[data-day="${d}"]`); }}
             aria-label={`${name}${now ? ', today' : ''}: ${w ? `${titleOf(w)}, ${done} of ${total} sets done` : 'rest day'}`}>
-            <i style={{ '--n': d, height: w ? Math.min(100, 42 + total * 3) : undefined }} />
-            {w && <b className={done && done < total ? 'part' : undefined}>{done ? (done >= total ? '✓' : `${done}/${total}`) : total}</b>}
             <span>{shortDay(d)}</span>
+            <i className={!w ? 'off' : full ? 'full' : ''} style={{ '--f': total ? done / total : 0 }} />
+            <small>{w ? w.name : 'Rest'}</small>
           </button>
         );
       })}
@@ -51,9 +52,9 @@ function Details({ s, day, q, onClose }: { s: AppState; day: number; q: number; 
     <Sheet label="Exercise details" tint={w.tint} onClose={onClose}>
       <h1 className="small">{e.x.name}</h1>
       <p className="soft">{about(e.x)}</p>
-      <p className="num" style={{ fontSize: 32 }}>{dose(e)}, rest {e.r} s</p>
+      <p className="num" style={{ fontSize: 'var(--t5)' }}>{dose(e)}, rest {e.r} s</p>
       <p className="tip">{target(s, day, e).why}</p>
-      <div className="how"><div><Cues x={e.x} /></div><Man muscles={musclesOf(e.x).slice(0, 1)} /></div>
+      <HowTo x={e.x} />
       <h2>Alternatives</h2>
       <Alternatives p={s.p} item={e} workoutId={w.id} all={items} />
       <button className="go big" data-a="close" style={{ marginTop: 16 }} onClick={onClose}>Close</button>
@@ -62,10 +63,10 @@ function Details({ s, day, q, onClose }: { s: AppState; day: number; q: number; 
 }
 
 function Row({ s, day, e, onOpen }: { s: AppState; day: number; e: Item; onOpen: () => void }) {
-  const n = doneCount(s, day, e), goal = target(s, day, e), muscles = musclesOf(e.x);
+  const n = doneCount(s, day, e), goal = target(s, day, e);
   return (
     <button className="row x" data-info={e.q} onClick={onOpen}>
-      <Figure map={sideOf(muscles)} muscles={muscles} />
+      <Still x={e.x} />
       <span><b>{e.x.name}</b><span className="soft">{n ? `${n} of ${e.n} sets done` : goal.w ? `${e.x.muscle}, aim for ${show(goal.w, s.p.unit)} ${s.p.unit}` : about(e.x)}</span></span>
       <span className="num">{n >= e.n ? '✓' : dose(e)}</span>
     </button>
@@ -96,9 +97,8 @@ export function Today() {
         <div className="notice"><p><b>This is a beginner preview.</b> Answer a few questions to get your own plan.</p><button className="go" data-a="setup" onClick={resumeSetup}>Finish setup</button></div>
       )}
       <WeekBar s={s} sel={sel} />
-      <section className={`hero knurl ${tintOn(p, sel)}`} {...swipe}>
-        <div className="huge" aria-hidden="true">{name.split(' ')[0]}</div>
-        <Both muscles={muscles} />
+      <section className="hero" {...swipe}>
+        <Barbell plates={items.length} lit={items.filter((e) => doneCount(s, sel, e) >= e.n).length || 1} wide={{ yaw: 0.66, pitch: 0.13, distance: 6.8, x: 0.5, y: 0.06, look: 1.75 }} narrow={{ yaw: 0.95, pitch: 0.17, distance: 9.4, x: 0.06, y: 0.5, look: 1.9 }} />
         <div>
           <h1 className={name.length > 9 ? 'long' : undefined}>{name}</h1>
           <p className="sub">{focus[0].toUpperCase() + focus.slice(1)}</p>
@@ -109,7 +109,7 @@ export function Today() {
                 <div><b>{total}</b><span>sets</span></div>
                 <div><b>{week}/8</b><span>{week === 8 ? 'deload week' : 'program week'}</span></div>
               </div>
-              <button className="big" data-a="start" onClick={() => { begin(sel); go('workout'); }}>
+              <button className="day big" data-a="start" onClick={() => { begin(sel); go('workout'); }}>
                 {done >= total ? 'Review workout' : done ? `Continue, ${done} of ${total} done` : sel === today() ? 'Start workout' : `Start ${DAY_NAMES[sel]}’s workout`}
               </button>
             </div>
@@ -130,6 +130,7 @@ export function Today() {
               {ready === 'sore' && <p className="after">One set is removed from the longer exercises. If soreness still changes how you move after the warm-up, train another day.</p>}
               {ready === 'pain' && <p className="after"><b>Don’t train through joint pain.</b> Swap to a pain-free lift, keep it light, or stop. See a professional if it is sharp, swollen or lasts over 2 weeks.</p>}
             </div>
+            <div className="card worked"><div><h2>Muscles today</h2><p className="flush">{w.muscles}</p></div><Both muscles={muscles} /></div>
             <div className="card"><h2>Why this order?</h2><p className="flush">{w.why}</p></div>
             <div className="card">
               <h2>Warm up, then cool down</h2>

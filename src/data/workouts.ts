@@ -1,4 +1,4 @@
-import type { Kind, Slot, Template, Tint } from '../types';
+import type { Kind, Slot, Style, Template, Tint } from '../types';
 
 export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const shortDay = (i: number) => DAY_NAMES[i].slice(0, 3);
@@ -74,6 +74,46 @@ const LIST: Template[] = [
     why: 'The hinge and overhead press get their turn at the start. Arms finish the week, with a day or more to recover before the next press.',
     slots: [s('rdl dbrdl cabpull longbridge', 3, 8, 10, 150), s('dbohp macohp landmine kneelpress', 3, 6, 10, 120), s('csrow macrow onearm', 3, 8, 10, 120), s('lunge bss stepup', 2, 10, 12, 90), s('dbcurl ezcurl cabcurl', 2, 10, 12, 60), s('pushdown skull kick', 2, 10, 12, 60)],
   },
+  {
+    id: 'partChest', kind: 'push', name: 'Chest day', focus: 'chest', muscles: 'Chest',
+    why: 'The heaviest press comes first. Flies and push-ups finish the chest once your triceps are tired.',
+    slots: [s('bench dbbench mpress', 4, 6, 8, 150), s('incdb incsmith floor', 4, 8, 10, 120), s('mpress dbbench floor', 3, 8, 12, 120), s('cfly pecdeck squeeze', 3, 12, 15, 75), s('pushup incpush', 2, 8, 20, 75)],
+  },
+  {
+    id: 'partBack', kind: 'pull', name: 'Back day', focus: 'back and rear delts', muscles: 'Back, rear delts',
+    why: 'A vertical pull trains width and rows train thickness, so both are here. Rear delts already help on every row, so they finish the day.',
+    slots: [s('pullup pulldown asspull onearm', 4, 6, 10, 120), s('cabrow macrow onearm', 4, 8, 10, 120), s('csrow macrow onearm', 3, 8, 10, 120), s('npulldown asspull onearm', 3, 10, 12, 90), s('sapd macpull pullover', 2, 12, 15, 75), s('revpec rearraise facepull', 3, 12, 15, 60)],
+  },
+  {
+    id: 'partLegs', kind: 'legs', name: 'Leg day', focus: 'quads, hamstrings and glutes', muscles: 'Quads, hamstrings, glutes, calves',
+    why: 'One squat and one hinge cover the whole leg while you are fresh. Machines then add work without loading your back.',
+    slots: [s('squat legpress hack goblet', 4, 6, 8, 180), s('rdl dbrdl cabpull longbridge', 3, 8, 10, 150), s('legpress hack stepup', 3, 10, 12, 120), s('securl lycurl slider', 3, 10, 12, 75), s('legext cyclist wallsit', 2, 12, 15, 75), s('stcalf lpcalf slcalf', 4, 8, 12, 60)],
+  },
+  {
+    id: 'partShoulders', kind: 'push', name: 'Shoulder day', focus: 'all three heads and abs', muscles: 'Front, side and rear delts, abs',
+    why: 'The overhead press leads. Side and rear delts get most of the sets, because pressing hardly trains them.',
+    slots: [s('dbohp macohp landmine kneelpress', 4, 6, 10, 120), s('latdb latcab latmac', 4, 10, 15, 60), s('facepull rearraise revpec', 4, 12, 15, 60), s('latcab latmac latdb', 3, 12, 15, 60), s('ccrunch macrunch rcrunch', 3, 12, 15, 60), s('hkr capt rcrunch', 3, 8, 15, 60)],
+  },
+  {
+    id: 'partArms', kind: 'upper', name: 'Arm day', focus: 'biceps and triceps', muscles: 'Biceps, triceps',
+    why: 'Biceps and triceps alternate, so one rests while the other works. Each gets a stretched lift and a heavy one.',
+    slots: [s('ezcurl dbcurl cabcurl', 4, 8, 12, 75), s('pushdown skull kick', 4, 8, 12, 75), s('incurl dbcurl cabcurl', 3, 10, 12, 75), s('ohcab ohdb kick', 3, 10, 12, 75), s('hammer ropeham cross', 3, 10, 12, 60), s('skull kick pushdown', 2, 12, 15, 60)],
+  },
+  {
+    id: 'partChestTri', kind: 'push', name: 'Chest and triceps', focus: 'press day', muscles: 'Chest, triceps',
+    why: 'Triceps help on every press, so training them after chest gives them one hard day and then a real rest.',
+    slots: [s('bench dbbench mpress', 4, 6, 8, 150), s('incdb incsmith mpress floor', 3, 8, 10, 120), s('cfly pecdeck squeeze', 3, 12, 15, 75), s('pushdown skull kick', 3, 8, 12, 75), s('ohcab ohdb kick', 3, 10, 12, 75), s('pushup incpush', 2, 8, 20, 75)],
+  },
+  {
+    id: 'partBackBi', kind: 'pull', name: 'Back and biceps', focus: 'pull day', muscles: 'Back, biceps, rear delts',
+    why: 'Biceps help on every row and pulldown, so they finish the day while already warm.',
+    slots: [s('pullup pulldown asspull onearm', 4, 6, 10, 120), s('cabrow macrow onearm', 4, 8, 10, 120), s('npulldown asspull onearm', 3, 10, 12, 90), s('revpec rearraise facepull', 3, 12, 15, 60), s('ezcurl dbcurl cabcurl', 3, 8, 12, 75), s('hammer ropeham cross', 3, 10, 12, 60)],
+  },
+  {
+    id: 'partLegsShoulders', kind: 'full', name: 'Legs and shoulders', focus: 'squat and overhead press', muscles: 'Quads, hamstrings, glutes, shoulders, calves',
+    why: 'Legs go first because they take the most effort. Shoulders are still fresh afterwards.',
+    slots: [s('squat legpress hack goblet', 4, 6, 8, 180), s('rdl dbrdl cabpull longbridge', 3, 8, 10, 150), s('dbohp macohp landmine kneelpress', 3, 6, 10, 120), s('latdb latcab latmac', 3, 12, 15, 60), s('securl lycurl slider', 2, 10, 12, 75), s('stcalf lpcalf slcalf', 3, 8, 12, 60)],
+  },
 ];
 export const TEMPLATES: Record<string, Template> = Object.fromEntries(LIST.map((t) => [t.id, t]));
 
@@ -87,8 +127,19 @@ export interface Split {
 }
 const SHARED = ['Presses also work triceps, and rows and pulldowns also work biceps, so their own sets stay lower.', 'Squats, leg presses and lunges count for both quads and glutes.'];
 
+const ONCE = 'Each body part gets one hard day a week. Growth is similar to training it twice when the weekly sets match.';
+const PARTS: Record<number, Split> = {
+  3: { name: 'Body parts', ids: ['partChestTri', 'partBackBi', 'partLegsShoulders'], notes: [ONCE, 'Pairs that work together share a day, such as chest and triceps.', ...SHARED] },
+  4: { name: 'Body parts', ids: ['partChestTri', 'partBackBi', 'partLegs', 'partShoulders'], notes: [ONCE, 'Leg day sits between back and shoulders, so your upper body gets a break.', ...SHARED] },
+  5: { name: 'Body parts', ids: ['partChest', 'partBack', 'partLegs', 'partShoulders', 'partArms'], notes: [ONCE, 'Leg day sits between back and shoulders, so your upper body gets a break.', ...SHARED] },
+  6: { name: 'Body parts', ids: ['partChest', 'partBack', 'legsA', 'partShoulders', 'partArms', 'legsB'], notes: ['Each upper-body part gets one hard day a week, and legs get two.', 'The first leg day leads with quads, and the second with hamstrings and glutes.', ...SHARED] },
+};
+/** Body-part days a person can put on any day themselves. */
+export const PART_IDS = LIST.map((t) => t.id).filter((id) => id.startsWith('part'));
+
 /** Picks the split that suits the chosen days, so the same muscles are not trained hard on two days in a row. */
-export function splitFor(days: number[]): Split {
+export function splitFor(days: number[], style: Style = 'auto'): Split {
+  if (style === 'parts' && PARTS[days.length]) return PARTS[days.length];
   const backToBack = days.some((d) => days.includes((d + 1) % 7));
   switch (days.length) {
     case 2:

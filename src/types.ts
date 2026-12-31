@@ -70,6 +70,8 @@ export interface Item {
 }
 
 export type Goal = 'both' | 'muscle' | 'strength' | 'fit';
+/** How the week is divided: the suggested split, or one or two body parts a day. */
+export type Style = 'auto' | 'parts';
 export type Unit = 'kg' | 'lb';
 export type Ready = 'ok' | 'sore' | 'pain';
 
@@ -87,9 +89,19 @@ export interface Answers {
   cleared?: boolean;
 }
 
+export interface Remind {
+  /** Show a notification at `time` on training days, while the app is open. */
+  on: boolean;
+  time: string;
+  /** Show a notification when a rest ends and the app is in the background. */
+  rest: boolean;
+}
+
 export interface Profile {
   a: Answers;
   goal: Goal;
+  style: Style;
+  remind: Remind;
   /** Training days, 0 is Monday. Always 2 to 6 of them. */
   days: number[];
   /** Workouts the person moved to a day themselves, by day. */
@@ -126,7 +138,19 @@ export interface Session {
   u: number;
 }
 
+export type Site = 'waist' | 'chest' | 'hips' | 'arm' | 'thigh' | 'calf' | 'neck';
+/** Weight in kg and measurements in cm on one day. */
+export interface BodyEntry {
+  d: string;
+  w: number | null;
+  m: Partial<Record<Site, number>>;
+  del?: boolean;
+  u: number;
+}
+
 export interface AppState {
   p: Profile;
+  /** Body weight and measurements, by date. */
+  b: Record<string, BodyEntry>;
   s: Record<string, Session>;
 }

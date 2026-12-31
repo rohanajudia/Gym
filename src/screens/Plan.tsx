@@ -2,26 +2,28 @@ import { useState } from 'react';
 import { Choice, NeedsDoctor, Points } from '../components/bits';
 import { DayPicker } from '../components/DayPicker';
 import { GOALS } from '../data/questions';
-import { DAY_NAMES, splitFor, TEMPLATES } from '../data/workouts';
+import { DAY_NAMES, PART_IDS, splitFor, TEMPLATES } from '../data/workouts';
 import { iso, monday } from '../logic/dates';
 import { dose, isBlocked, minutes, planFor, planText, repsLeft, titleOf, weeklySets, weekNo, workoutIdOn, workoutOn } from '../logic/plan';
-import type { Goal, Profile } from '../types';
+import type { Goal, Profile, Style } from '../types';
 import { editProfile, go, setUi, toast, useApp } from '../store';
 import { newWorkout, openEditor } from './Editor';
 
-const COLOUR: Record<string, string> = { Chest: 'red', Shoulders: 'red', Triceps: 'red', Back: 'blue', Biceps: 'blue', 'Abs, core': 'steel' };
 const EFFORT = [40, 40, 58, 58, 58, 78, 78, 24];
 const effortText = (w: number) => (w === 8 ? 'Deload: half the sets and about 10% less weight.' : w < 3 ? 'Learn the weights. Stop well short of failure.' : w < 6 ? 'Push a little closer to your limit.' : 'The hardest weeks. Keep every rep clean.');
 const MAIN = ['Chest', 'Back', 'Shoulders', 'Quads', 'Hamstrings', 'Glutes'];
 
 function Settings({ p }: { p: Profile }) {
-  const split = splitFor(p.days), changed = Object.keys(p.put).length > 0;
+  const split = splitFor(p.days, p.style), changed = Object.keys(p.put).length > 0;
   const times: [string, string][] = [['30', '30'], ['45', '45'], ['60', '60'], ['75', '75'], ['90', '90']];
   return (
     <div className="card settings">
-      <h2>Days, goal and time</h2>
+      <h2>Training days</h2>
       <DayPicker days={p.days} onChange={(days) => editProfile((d) => { d.days = days; for (const k of Object.keys(d.put)) if (!days.includes(Number(k))) delete d.put[k]; })} />
       <p className="soft">{p.days.length} days: {changed ? 'your own mix of workouts' : split.name.toLowerCase()}.{changed && <button className="link" data-a="auto" onClick={() => { const { put } = p; editProfile((d) => { d.put = {}; }); toast('Suggested week restored', { label: 'Undo', run: () => editProfile((d) => { d.put = put; }) }); }}>Use the suggested week</button>}</p>
+      <p className="label">Schedule</p>
+      <Choice<Style> label="Schedule" options={[['auto', 'Suggested'], ['parts', 'By body part']]} value={p.style} onPick={(v) => editProfile((d) => { d.style = v; d.put = {}; })} />
+      {p.style === 'parts' && p.days.length === 2 && <p className="soft">Choose three or more days to give each body part its own day.</p>}
       <label className="field"><span>Goal</span><select id="goal" value={p.goal} onChange={(e) => editProfile((d) => { d.goal = e.target.value as Goal; })}>{GOALS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
       <p className="label">Minutes per session</p>
       <Choice label="Minutes per session" options={times} value={p.a.time ?? '75'} onPick={(v) => editProfile((d) => { d.a.time = v; })} />
@@ -30,11 +32,11 @@ function Settings({ p }: { p: Profile }) {
 }
 
 function Day({ p, day, week }: { p: Profile; day: number; week: number }) {
-  const w = workoutOn(p, day), items = planFor(p, day, week), auto = splitFor(p.days).ids, chosen = workoutIdOn(p, day) ?? '';
+  const w = workoutOn(p, day), items = planFor(p, day, week), auto = splitFor(p.days, p.style).ids, chosen = workoutIdOn(p, day) ?? '';
   if (!w)
     return <div className="pd rest"><button className="tag" data-day={day} aria-label={`Open ${DAY_NAMES[day]}`} onClick={() => { setUi({ sel: day }); go('train'); }}>{DAY_NAMES[day]}</button><div><b>Rest day</b></div><div className="soft">No gym today.</div><div className="length">Rest</div></div>;
   const mine = Object.values(p.custom).filter((c) => !TEMPLATES[c.id]), name = (id: string) => p.custom[id]?.name ?? TEMPLATES[id].name;
-  const inWeek = [...new Set(auto)], others = Object.keys(TEMPLATES).filter((id) => !inWeek.includes(id));
+  const inWeek = [...new Set(auto)], parts = PART_IDS.filter((id) => !inWeek.includes(id)), others = Object.keys(TEMPLATES).filter((id) => !inWeek.includes(id) && !parts.includes(id));
   const pick = (id: string) => (id === 'new' ? newWorkout(day) : editProfile((d) => { if (id === auto[p.days.indexOf(day)]) delete d.put[day]; else d.put[day] = id; }));
   return (
     <div className={`pd ${w.tint}`}>
@@ -46,6 +48,7 @@ function Day({ p, day, week }: { p: Profile; day: number; week: number }) {
         <select data-use={day} aria-label={`Workout for ${DAY_NAMES[day]}`} value={chosen} onChange={(e) => pick(e.target.value)}>
           <optgroup label="Suggested">{inWeek.map((id) => <option key={id} value={id}>{name(id)}</option>)}</optgroup>
           {mine.length > 0 && <optgroup label="Yours">{mine.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>}
+          {parts.length > 0 && <optgroup label="Body parts">{parts.map((id) => <option key={id} value={id}>{name(id)}</option>)}</optgroup>}
           <optgroup label="More">{others.map((id) => <option key={id} value={id}>{name(id)}</option>)}<option value="new">Build a new workout…</option></optgroup>
         </select>
         <button data-editday={day} aria-label={`Edit ${w.name}`} onClick={() => openEditor(w.id, day, 'week')}>Edit</button>
@@ -75,12 +78,12 @@ export function Plan() {
       <div className="duo">
         <div className="card">
           <h2>Working sets per muscle</h2>
-          {sets.map(([m, n]) => <div className="vol" key={m}><span>{m}</span><div><i style={{ '--c': `var(--${COLOUR[m] ?? 'yel'})`, width: `${(n / most) * 100}%` }} /></div><b>{n}</b></div>)}
+          {sets.map(([m, n]) => <div className="vol" key={m}><span>{m}</span><div><i style={{ width: `${(n / most) * 100}%` }} /></div><b>{n}</b></div>)}
           {missing.length > 0 && <p className="after">Nothing trains your {missing.map((m) => m.toLowerCase()).join(' or ')} directly this week.</p>}
         </div>
         <div className="card">
           <h2>{own ? 'Check your balance' : 'Why it is balanced'}</h2>
-          <Points list={own ? ['Leave about 48 hours before training the same muscle hard again.', 'About 10 or more weekly sets per large muscle suits growth for most lifters.', 'Match pressing with pulling, so your shoulders stay balanced.', 'Put the lifts that matter most to you first, while you are fresh.'] : splitFor(p.days).notes} />
+          <Points list={own ? ['Leave about 48 hours before training the same muscle hard again.', 'About 10 or more weekly sets per large muscle suits growth for most lifters.', 'Match pressing with pulling, so your shoulders stay balanced.', 'Put the lifts that matter most to you first, while you are fresh.'] : splitFor(p.days, p.style).notes} />
         </div>
       </div>
     </div>
