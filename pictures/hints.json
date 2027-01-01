@@ -1,6 +1,5 @@
 {
   "turned": ["dbbench", "incsmith", "pushup", "pullover", "legpress", "cgbench"],
-  "smallFromStart": ["deadlift", "cabpull", "cfly"],
   "cut": {
     "banded-standing-hip-adduction-start": {"clear": [[8, 60], [8, 250], [8, 330], [8, 420]]},
     "bird-dog-peak": {"keep": [[466, 232], [377, 337], [460, 240]]},

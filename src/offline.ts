@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { PICTURES, smallPicture } from './data/pictures';
 import { isSetUp, planFor, weekNo } from './logic/plan';
 import type { Profile } from './types';
@@ -11,7 +11,7 @@ export function picturesFor(p: Profile): string[] {
 
 /** Asks the offline worker to fetch them, once the first screen has settled. It skips the ones it has. */
 export function useOfflinePictures(p: Profile) {
-  const list = picturesFor(p).join();
+  const list = useMemo(() => picturesFor(p).join(), [p]);
   useEffect(() => {
     const { serviceWorker, connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
     if (!import.meta.env.PROD || !serviceWorker || connection?.saveData) return;

@@ -6,9 +6,9 @@ import { One } from './Muscles';
 
 /** A small picture of the exercise. Without one, it is the muscle that the exercise trains. */
 export const Still = memo(({ x, large }: { x: Exercise; large?: boolean }) => {
-  const [failed, setFailed] = useState<string[]>([]), files = PICTURES[x.id]?.files;
+  const [failed, setFailed] = useState<string[]>([]), picture = PICTURES[x.id];
   // Without signal the large one may be missing. The small ones are all kept on the phone.
-  const src = files && [...(large ? files.slice(-1) : []), smallPicture(x.id)].find((f) => !failed.includes(f));
+  const src = picture && [...(large ? [picture.cover] : []), smallPicture(x.id)].find((f) => !failed.includes(f));
   if (!src) return <span className="fig own" aria-hidden="true"><One x={x} /></span>;
   return <img className="fig" key={src} src={src} width="192" height="192" alt="" loading="lazy" decoding="async" onError={() => setFailed([...failed, src])} />;
 });

@@ -22,12 +22,14 @@ describe('exercise pictures', () => {
     }
   });
   test('show a start and an end, or a single one for what is held', () => {
-    expect(PICTURES.squat!.files).toHaveLength(2);
+    expect(PICTURES.squat).toMatchObject({ files: ['pictures/squat-1.webp', 'pictures/squat-2.webp'], cover: 'pictures/squat-2.webp' });
+    expect(PICTURES.deadlift!.cover).toBe('pictures/deadlift-1.webp');
+    expect(PICTURES.pushdown!.note).toMatch(/rope/);
     for (const id of ['plank', 'sideplank', 'wallsit', 'deadhang', 'farmer']) expect(PICTURES[id]!.files, id).toHaveLength(1);
   });
   test('hints are for pictures that are used', () => {
-    const names = Object.values(list as unknown as Record<string, string[]>).map((x) => x[0]);
-    for (const id of [...hints.turned, ...hints.smallFromStart]) expect(PICTURES[id]?.files, id).toHaveLength(2);
+    const names = Object.values(list).map((x) => String(x[0]));
+    for (const id of hints.turned) expect(PICTURES[id]?.files, id).toHaveLength(2);
     for (const name of Object.keys(hints.cut)) expect(names.includes(name) || names.includes(name.replace(/-(start|peak|main)$/, '')), name).toBe(true);
   });
   test('stay out of the source code and carry their credit, as their licence asks', () => {

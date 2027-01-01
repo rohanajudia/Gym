@@ -19,7 +19,7 @@ const SHAPES = { tall: 3 / 4, square: 1, wide: 4 / 3, flat: 2 };
 const SMALL = 192;
 
 const read = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
-const list = JSON.parse(read('list.json')), { turned, smallFromStart, cut: hints } = JSON.parse(read('hints.json'));
+const list = JSON.parse(read('list.json')), { turned, cut: hints } = JSON.parse(read('hints.json'));
 /** The originals of an exercise: the start and the end of a rep, or a single one that is named in full. */
 function framesOf(id) {
   const [name] = list[id], both = [`${name}-start`, `${name}-peak`];
@@ -52,11 +52,11 @@ function crop({ data, w, h }, { left, top, width, height }) {
   return sharp(out, { raw: { width, height, channels: 4 } });
 }
 async function make(id, files, to) {
-  const [, shape] = list[id], frames = await Promise.all(framesOf(id).map((f) => cut(files[f], hints[f]).catch((e) => { throw new Error(`${f}: ${e.message}`); }))), areas = frames.map(filled);
+  const [, shape, more] = list[id], frames = await Promise.all(framesOf(id).map((f) => cut(files[f], hints[f]).catch((e) => { throw new Error(`${f}: ${e.message}`); }))), areas = frames.map(filled);
   // Both pictures share one box, so the parts of the body that don't move stay in place.
   const box = boxAround([0, 1, 2, 3].map((k) => Math[k < 2 ? 'min' : 'max'](...areas.map((a) => a[k]))), SHAPES[shape]);
   for (const [k, frame] of frames.entries()) await crop(frame, box).webp(WEBP).toFile(`${to}/${id}-${k + 1}.webp`);
-  const k = smallFromStart.includes(id) ? 0 : frames.length - 1;
+  const k = more?.cover === 'start' ? 0 : frames.length - 1;
   await crop(frames[k], boxAround(areas[k], 1)).resize(SMALL, SMALL).webp(WEBP).toFile(`${to}/small/${id}.webp`);
 }
 
